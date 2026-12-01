@@ -13,6 +13,7 @@ import ResetPassword from './pages/resetpassword'
 import Profile from './pages/profile'
 import Listing from './pages/listing'
 import EditListing from './pages/editlisting'
+import Terms from './pages/terms'
 import './App.css'
 
 // App shell: just routing + session tracking.
@@ -71,6 +72,7 @@ function App() {
       <Route path="/signin" element={session ? <Navigate to={returnTo} replace /> : <SignIn />} />
       <Route path="/signup" element={session ? <Navigate to={returnTo} replace /> : <SignUp />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/terms" element={<Terms session={session} />} />
     </Routes>
   )
 }
