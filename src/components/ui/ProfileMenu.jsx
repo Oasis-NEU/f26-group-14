@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { signOutAndGoHome } from '../../lib/signOut'
 import ProfileIcon from './ProfileIcon'
 
 // The avatar in the top-right of the nav. Clicking it opens a small menu with
@@ -11,6 +12,8 @@ import ProfileIcon from './ProfileIcon'
 export default function ProfileMenu({ session }) {
   const [open, setOpen] = useState(false)
   const [profile, setProfile] = useState(null)
+  const [signingOut, setSigningOut] = useState(false)
+  const [logOutError, setLogOutError] = useState('')
   const wrapperRef = useRef(null)
   const buttonRef = useRef(null)
   const menuId = useId()
@@ -65,11 +68,17 @@ export default function ProfileMenu({ session }) {
     }
   }, [open])
 
+  // Same as SignOutButton (AUTH-06): sign out FIRST, then go Home. signOutAndGoHome also tells
+  // RequireAuth the sign-out is on purpose, so a members-only page sends us Home, not to /signin.
+  // If it fails we're still signed in, so the menu stays open and shows why.
   async function handleLogOut() {
-    setOpen(false)
-    // Leave the members-only page first so RequireAuth doesn't bounce us to /signin.
-    navigate('/', { replace: true })
-    await supabase.auth.signOut()
+    setSigningOut(true)
+    setLogOutError('')
+    const { error } = await signOutAndGoHome(navigate)
+    if (error) {
+      setLogOutError(error.message)
+      setSigningOut(false)
+    }
   }
 
   const fullName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ')
@@ -108,9 +117,11 @@ export default function ProfileMenu({ session }) {
             role="menuitem"
             className="profile-menu__item profile-menu__item--logout"
             onClick={handleLogOut}
+            disabled={signingOut}
           >
-            Log out
+            {signingOut ? 'Logging out...' : 'Log out'}
           </button>
+          {logOutError && <p className="form-message" role="alert">{logOutError}</p>}
         </div>
       )}
     </div>
