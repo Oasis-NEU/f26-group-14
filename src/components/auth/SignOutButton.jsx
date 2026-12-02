@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { signOutAndGoHome } from '../../lib/signOut'
 import Button from '../ui/Button'
 
-// Signs the user out, then sends them to Home (/) (AUTH-06). App.jsx hears the sign-out through
+// Signs the user out, then sends them to Home (/) (AUTH-06). AuthProvider (src/lib/auth.jsx) hears the sign-out through
 // onAuthStateChange and clears the session, so the rest of the app updates on its own.
 export default function SignOutButton() {
   const navigate = useNavigate()

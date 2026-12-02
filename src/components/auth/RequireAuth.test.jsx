@@ -1,8 +1,16 @@
 // AUTH-05 (TEST-01 backfill): the guard around pages that need a signed-in user.
-import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { renderWithSession } from '../../test/renderWithSession'
 import RequireAuth from './RequireAuth'
+
+// RequireAuth reads the session with useSession() (AUTH-04), which lives next to the Supabase
+// client. Swap in the fake client so the test never needs real Supabase keys.
+vi.mock('../../lib/supabase', async () => {
+  const { createSupabaseMock } = await import('../../test/supabaseMock')
+  return { supabase: createSupabaseMock() }
+})
 
 // Stands in for the sign-in page and shows where the guard said to come back to.
 function FakeSignIn() {
@@ -11,13 +19,13 @@ function FakeSignIn() {
 }
 
 function renderGuarded({ session, loading }) {
-  render(
+  renderWithSession(
     <MemoryRouter initialEntries={['/settings']}>
       <Routes>
         <Route
           path="/settings"
           element={
-            <RequireAuth session={session} loading={loading}>
+            <RequireAuth>
               <h1>Settings page</h1>
             </RequireAuth>
           }
@@ -25,6 +33,7 @@ function renderGuarded({ session, loading }) {
         <Route path="/signin" element={<FakeSignIn />} />
       </Routes>
     </MemoryRouter>,
+    { session, loading },
   )
 }
 

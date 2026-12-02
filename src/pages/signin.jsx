@@ -79,7 +79,7 @@ export default function SignIn() {
 
         {/* AUTH-06: RequireAuth sends people here with state.from when they open a page that
             needs an account. That also happens when a session expires or is signed out in
-            another tab: Supabase fires onAuthStateChange with no session, App.jsx clears it,
+            another tab: Supabase fires onAuthStateChange with no session, AuthProvider clears it,
             and RequireAuth redirects. This notice explains the jump in both cases. */}
         {sentFromProtectedPage && (
           <p className="form-message" role="status" style={{ marginBottom: 16 }}>

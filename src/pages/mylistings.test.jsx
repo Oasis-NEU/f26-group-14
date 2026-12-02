@@ -3,7 +3,8 @@
 // and show a friendly message when there's nothing yet or the query fails.
 // Mark sold / Relist is SELL-03's behaviour, so we check it calls update with the right status.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
+import { renderWithSession } from '../test/renderWithSession'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import MyListings from './mylistings'
@@ -32,10 +33,11 @@ const textbook = {
 }
 
 function renderPage() {
-  render(
+  renderWithSession(
     <MemoryRouter initialEntries={['/sell/listings']}>
-      <MyListings session={session} />
+      <MyListings />
     </MemoryRouter>,
+    { session: session },
   )
 }
 

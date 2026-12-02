@@ -4,8 +4,11 @@ import { supabase } from '../lib/supabase'
 import ListingForm from '../components/listings/ListingForm'
 import PageShell from '../components/ui/PageShell'
 import TopNav from '../components/ui/TopNav'
+import { useSession } from '../lib/auth'
 
-export default function EditListing({ session }) {
+export default function EditListing() {
+  // The signed-in user, from <AuthProvider> (AUTH-04). Only members reach this.
+  const { session } = useSession()
   const { id } = useParams()
   const [listing, setListing] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -35,7 +38,7 @@ export default function EditListing({ session }) {
 
   return (
     <PageShell variant="deep">
-      <TopNav session={session} />
+      <TopNav />
 
       {loading ? (
         <p className="state">Loading...</p>
@@ -51,7 +54,7 @@ export default function EditListing({ session }) {
             <Link to={`/listing/${listing.id}`} className="auth-footer">← Back to listing</Link>
           </p>
           <h1 className="page-title">Edit listing</h1>
-          <ListingForm session={session} existingListing={listing} />
+          <ListingForm existingListing={listing} />
         </>
       )}
     </PageShell>

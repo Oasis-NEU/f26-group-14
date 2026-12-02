@@ -7,9 +7,12 @@ import TopNav from '../components/ui/TopNav'
 import OrdersToggle from '../components/ui/OrdersToggle'
 import ItemCard from '../components/ui/ItemCard'
 import Button from '../components/ui/Button'
+import { useSession } from '../lib/auth'
 
 
-export default function Orders({ session }) {
+export default function Orders() {
+  // The signed-in user, from <AuthProvider> (AUTH-04). Only members reach this.
+  const { session } = useSession()
   const [tab, setTab] = useState('outgoing')
   const [listings, setListings] = useState([])
   const [loading, setLoading] = useState(true)
@@ -46,7 +49,7 @@ export default function Orders({ session }) {
 
   return (
     <PageShell variant="gradient">
-      <TopNav session={session} />
+      <TopNav />
 
       <div className="page-title-row">
         <h1 className="page-title">My Orders</h1>

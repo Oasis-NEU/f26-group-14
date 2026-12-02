@@ -6,9 +6,12 @@ import TopNav from '../components/ui/TopNav'
 import Avatar from '../components/ui/Avatar'
 import ItemCard from '../components/ui/ItemCard'
 import { formatPrice } from '../lib/formatPrice'
+import { useSession } from '../lib/auth'
 
 
-export default function Profile({ session }) {
+export default function Profile() {
+  // The signed-in user, from <AuthProvider> (AUTH-04). Only members reach this.
+  const { session } = useSession()
   const { id } = useParams()
   const [profile, setProfile] = useState(null)
   const [listings, setListings] = useState([])
@@ -59,7 +62,7 @@ export default function Profile({ session }) {
 
   return (
     <PageShell variant="gradient">
-      <TopNav session={session} />
+      <TopNav />
 
       {loading ? (
         <p className="state">Loading...</p>

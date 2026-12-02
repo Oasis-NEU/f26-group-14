@@ -1,13 +1,15 @@
 import { Link, NavLink } from 'react-router-dom'
 import ProfileIcon from './ProfileIcon'
 import ProfileMenu from './ProfileMenu'
+import { useSession } from '../../lib/auth'
 
 // Logged-in top nav from screens 3-5: HuskyExchange | HotDeals | Item Browser
 // | Orders | Sell | profile icon. Links are hardcoded here on purpose — the
 // nav shape doesn't change per page, only the active route.
 //
-//   session - the Supabase session. Signed in: the avatar opens the account
-//             menu (profile, edit profile, log out). Guest: it links to /signin.
+// It reads who is signed in with useSession() (AUTH-04), so pages just write <TopNav />.
+// Signed in: the avatar opens the account menu (profile, edit profile, log out).
+// Guest: it links to /signin.
 const NAV_LINKS = [
   { to: '/', label: 'HotDeals' },
   { to: '/feed', label: 'Item Browser' },
@@ -15,7 +17,9 @@ const NAV_LINKS = [
   { to: '/sell', label: 'Sell' },
 ]
 
-export default function TopNav({ session }) {
+export default function TopNav() {
+  // Who is signed in (null for a guest), from <AuthProvider> (AUTH-04).
+  const { session } = useSession()
   return (
     <nav className="topnav">
       <Link to="/" className="topnav__brand">
@@ -39,7 +43,7 @@ export default function TopNav({ session }) {
 
       <div className="topnav__right">
         {session ? (
-          <ProfileMenu session={session} />
+          <ProfileMenu />
         ) : (
           <ProfileIcon as={Link} to="/signin" aria-label="Sign in" />
         )}

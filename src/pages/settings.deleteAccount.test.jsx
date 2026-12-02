@@ -6,7 +6,8 @@
 //   - src/lib/deleteAccount.js, so no test ever deletes a real account (testing.md rule 3)
 //   - src/lib/supabase.js, because Settings still loads the profile straight from Supabase
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
+import { renderWithSession } from '../test/renderWithSession'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import Settings from './settings'
@@ -34,13 +35,14 @@ beforeEach(() => {
 
 // Shows Settings at /settings, plus a stand-in Home page at / so we can tell when we've left.
 async function renderSettings() {
-  render(
+  renderWithSession(
     <MemoryRouter initialEntries={['/settings']}>
       <Routes>
-        <Route path="/settings" element={<Settings session={session} />} />
+        <Route path="/settings" element={<Settings />} />
         <Route path="/" element={<h1>Home page</h1>} />
       </Routes>
     </MemoryRouter>,
+    { session: session },
   )
   // Wait for the profile to finish loading.
   await screen.findByRole('heading', { name: 'Settings' })

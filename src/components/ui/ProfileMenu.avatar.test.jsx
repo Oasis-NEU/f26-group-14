@@ -1,7 +1,8 @@
 // The top-right circle shows the user's own profile picture once they've uploaded one, and
 // switches to a new picture as soon as Settings saves it (no reload, no page change).
 import { describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
+import { renderWithSession } from '../../test/renderWithSession'
 import { MemoryRouter } from 'react-router-dom'
 import ProfileMenu from './ProfileMenu'
 import { announceProfileUpdate } from '../../lib/profileEvents'
@@ -17,10 +18,11 @@ const session = { user: { id: 'user-1', email: 'husky@northeastern.edu' } }
 
 function renderMenu(profile) {
   mock.supabase.query.maybeSingle.mockResolvedValueOnce({ data: profile, error: null })
-  render(
+  renderWithSession(
     <MemoryRouter>
-      <ProfileMenu session={session} />
+      <ProfileMenu />
     </MemoryRouter>,
+    { session: session },
   )
 }
 

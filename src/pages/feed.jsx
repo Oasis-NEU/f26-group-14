@@ -9,6 +9,7 @@ import SearchBar from '../components/ui/SearchBar'
 import ItemCard from '../components/ui/ItemCard'
 import ChipFilter from '../components/ui/ChipFilter'
 import PriceRangeFilter from '../components/listings/PriceRangeFilter'
+import { useSession } from '../lib/auth'
 
 const FILTER_DELAY_MS = 300 // wait until the user pauses before asking the database again
 
@@ -21,7 +22,9 @@ const FILTER_DELAY_MS = 300 // wait until the user pauses before asking the data
 // title search follow Zane's ui-canva-restyle branch.
 // Open to guests. Filters start empty ("show everything"), except that logged-in users
 // who set a campus in their profile start out seeing their own campus.
-export default function Feed({ session }) {
+export default function Feed() {
+  // Who is signed in (null for a guest), from <AuthProvider> (AUTH-04).
+  const { session } = useSession()
   const [search, setSearch] = useState('')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [campus, setCampus] = useState('') // '' means all campuses
@@ -148,7 +151,7 @@ export default function Feed({ session }) {
 
   return (
     <PageShell variant="gradient">
-      <TopNav session={session} />
+      <TopNav />
 
       <h1 className="page-title">Item browser</h1>
 
