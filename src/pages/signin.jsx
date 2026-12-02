@@ -58,7 +58,7 @@ export default function SignIn() {
   if (needsVerifying) {
     return (
       <PageShell variant="hero" decorated>
-        <TopBar />
+        <TopBar loginTo="/signup" label="Sign up" state={location.state} />
         <div className="form-card">
           <h1 style={{ fontSize: 32, marginBottom: 16 }}>Verify your email</h1>
           <VerifyCodeForm
@@ -73,7 +73,7 @@ export default function SignIn() {
 
   return (
     <PageShell variant="hero" decorated>
-      <TopBar loginTo="/signup" />
+      <TopBar loginTo="/signup" label="Sign up" state={location.state} />
       <div className="form-card">
         <h1 style={{ fontSize: 36, marginBottom: 24 }}>Sign in</h1>
 

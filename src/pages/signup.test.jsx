@@ -1,6 +1,6 @@
 // AUTH-02 (TEST-01 backfill): the sign-up form.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import SignUp from './signup'
@@ -100,5 +100,20 @@ describe('Sign up', () => {
     await fillAndSubmit()
     expect(await screen.findByText(/already exists/i)).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Verify your email' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Sign up top bar', () => {
+  // You're already on Sign up, so the top-right button offers the OTHER page: Sign in.
+  it('top-right button says "Sign in" and goes to /signin', () => {
+    render(
+      <MemoryRouter>
+        <SignUp />
+      </MemoryRouter>,
+    )
+
+    const topRight = within(document.querySelector('.topbar')).getByRole('link')
+    expect(topRight).toHaveTextContent('Sign in')
+    expect(topRight).toHaveAttribute('href', '/signin')
   })
 })
