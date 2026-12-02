@@ -198,7 +198,7 @@ Copy this block into your own log and tick it off there.
 - [ ] **OPS-08** Protect `main` on GitHub: require a PR, 1 approval, and green CI; no direct pushes ([branches-and-prs.md](workflow/branches-and-prs.md))
 - [ ] 🚧 (ops-09-gitignore-env) **OPS-09** Ignore every env-style file (`*.env`, `.env.*`, keeping `.env.example`) and `.vercel`, and stop tracking the empty `supabase.env` committed in 821fcef, so a key pasted into it can't reach the public repo
 - [ ] **OPS-07** Production deploy on a custom domain (for example, `huskyexchange.app`, the domain used for email). Add the production URL to Supabase Auth's allowed redirect URLs
-- [ ] **SEC-08** *(from Austin)* (partial) The listing page already shows safety tips. **Still to do:** a Terms and fraud-prevention page: in-person payment only, meet in public campus spots, never prepay, common scams
+- [ ] 🚧 (sec-08-terms-page) **SEC-08** *(from Austin)* (partial) The listing page already shows safety tips. **Still to do:** a Terms and fraud-prevention page: in-person payment only, meet in public campus spots, never prepay, common scams
 
 ---
 
