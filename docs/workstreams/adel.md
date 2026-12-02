@@ -46,7 +46,7 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Verified:**
   - `npm run lint` and `npm run build` pass on every branch.
   - Each new test was seen to fail, then pass.
-  - On a local-only branch (`adel-local-preview` = `main` + all 7 branches + `ops-05-vitest`): `npm ci`, lint and build pass, and **17/17 tests** pass.
+  - On a local-only branch (`adel-local-preview` = `main` + all 7 branches + `ops-05-vitest`): `npm ci`, lint and build pass, and **18/18 tests** pass.
   - All 8 routes return 200 from the dev server.
   - 56 dry-run merges show no conflicts with each other or with teammates' open PRs (#10 already conflicts with `main` on its own).
   - An independent code review was run, and its 5 should-fix items and 4 nits were applied.
