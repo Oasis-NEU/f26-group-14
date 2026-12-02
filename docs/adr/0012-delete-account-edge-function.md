@@ -39,7 +39,42 @@ Storage objects.
 Option 1, a **hard delete** through the `delete-account` Edge Function. It removes the caller's
 Storage files first, then deletes the auth user and **relies on the existing `on delete cascade`**
 for `profiles` and `listings` (not option 4). The user being deleted is always the owner of the
-JWT; the function never reads a user id from the request.
+JWT; the function never reads a user id from the request (it reads only the password, below).
+
+## Re-authentication
+
+A security review (MEDIUM) pointed out that a valid session alone was enough to delete an account
+forever. Anyone with a minute at a laptop left signed in, or anyone holding a stolen token (for
+example from an XSS bug), could do it. Deleting can't be undone, so we ask for proof that it's
+really the owner, the same way Change password already asks for the current password.
+
+- The Settings pop-up has a required **Current password** field (`type="password"`,
+  `autoComplete="current-password"`). The confirm button stays disabled while it's empty. That is
+  only a hint for the user. It is **not** the security check.
+- The browser sends `{ password }` in the POST body. **The check is enforced on the server**, in
+  `handler.ts`. After `getUser` proves who the token belongs to, the function calls
+  `signInWithPassword({ email, password })` with the email **from the token**, on a fresh,
+  throwaway anon-key client (`persistSession: false`), so the caller's own session isn't touched.
+  The extra session this creates is ended right away with `signOut({ scope: 'local' })`.
+- Missing, empty, or non-string password: `400`. Wrong password: `403 "Password is incorrect."`,
+  and nothing is deleted. If Supabase Auth can't check it at all (down, rate limited): `500`, and
+  nothing is deleted.
+- The body is used **only** for the password. The user id still comes only from the token, and a
+  `userId` in the body is ignored. The password is never logged.
+
+Options we didn't pick: a fresh 6-digit email code, or Supabase's `reauthenticate()` (which also
+emails a code). Both need working auth email first (Resend, MAIL-*). Checking how old the token is
+(`iat`) doesn't help when a session was simply left open.
+
+Known limit: the function's password checks count toward Supabase Auth's sign-in rate limits.
+
+## Safety caps on Storage listing
+
+The function lists a user's files before removing them. To stop a strange folder tree from
+running for a very long time, listing stops at 5 sub-folders deep (`MAX_DEPTH`) or 5000 files in
+total (`MAX_FILES`). Going over either cap throws, so the response is `500` and **nothing is
+deleted**: every bucket is listed before any file is removed, and the user is deleted last.
+Our app only writes flat `<uid>/<file>` folders, so real users never get near the caps.
 
 ## Consequences
 

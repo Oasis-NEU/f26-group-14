@@ -1,7 +1,8 @@
 # delete-account (Edge Function, SET-05)
 
 Permanently deletes **the signed-in user's own account**. Settings calls it through
-[`src/lib/deleteAccount.js`](../../../src/lib/deleteAccount.js) after the user confirms in the pop-up.
+[`src/lib/deleteAccount.js`](../../../src/lib/deleteAccount.js) after the user types their current
+password and confirms in the pop-up.
 
 ## Why it's an Edge Function
 
@@ -13,14 +14,21 @@ Supabase's servers, where the key is available but invisible to users. See [ADR-
 
 1. Accepts only `POST` (answers `OPTIONS` for the browser's CORS check, `405` for anything else).
 2. Reads the caller's token from the `Authorization: Bearer <jwt>` header and checks it with
-   `auth.getUser(jwt)`. No header or a bad token gets `401`. **The user id always comes from the
-   token. The request body is never read**, so nobody can delete someone else's account.
-3. Removes every file under `<uid>/` in the `avatars` and `listing-photos` buckets (it pages
-   through the list 100 at a time and looks inside sub-folders).
-4. Calls `auth.admin.deleteUser(uid)`. The database then deletes the user's `profiles` row and
+   `auth.getUser(jwt)`. No header or a bad token gets `401`. **The user id and email always come
+   from the token**, so nobody can delete someone else's account.
+3. **Re-authentication.** Reads `{"password": "..."}` from the JSON body (the body is used for
+   nothing else; a `userId` in it is ignored). A missing, empty, or non-string password gets `400`.
+   The password is checked with `signInWithPassword` on a fresh, throwaway client
+   (`persistSession: false`) against the email **from the token**. A wrong password gets
+   `403 {"error": "Password is incorrect."}` and nothing is deleted. The password is never logged.
+4. Lists every file under `<uid>/` in the `avatars` and `listing-photos` buckets (100 at a time,
+   including sub-folders), then removes them. Everything is listed **before** anything is removed.
+   Safety caps: at most 5 sub-folders deep (`MAX_DEPTH`) and 5000 files in total (`MAX_FILES`).
+   Going over either cap returns `500` and deletes nothing.
+5. Calls `auth.admin.deleteUser(uid)`. The database then deletes the user's `profiles` row and
    all their `listings` rows by itself, because both foreign keys use `on delete cascade`
    (`supabase/migrations/20261031021300_listings.sql`, `20261031140700_profiles.sql`).
-5. Returns `200 {"deleted": true}`. On any failure it returns `500` with a generic message and
+6. Returns `200 {"deleted": true}`. On any failure it returns `500` with a generic message and
    logs the details (never the token) to the function logs.
 
 Storage is cleaned **before** the user is deleted, because Supabase won't delete a user who still
@@ -30,7 +38,7 @@ owns Storage files. Every step is safe to repeat, so if it fails halfway the use
 
 | File | What's in it |
 |---|---|
-| `index.ts` | Creates the two Supabase clients and starts the server (`Deno.serve`) |
+| `index.ts` | Creates the Supabase clients and the password checker (`verifyPassword`), and starts the server (`Deno.serve`) |
 | `handler.ts` | All the logic. No imports, so the test can pass in fake clients |
 | `delete_test.ts` | Deno tests with fake clients (named `_test.ts` so Vitest's `*.test.ts` pattern skips it) |
 
@@ -81,9 +89,23 @@ curl -i -X POST "$VITE_SUPABASE_URL/functions/v1/delete-account" -H "apikey: $VI
 curl -i "$VITE_SUPABASE_URL/functions/v1/delete-account" \
   -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H "Authorization: Bearer $TOKEN"
 
-# 4. The real thing: expect 200 {"deleted":true}. The user, profile, listings, and photos are gone.
+# 4. No password: expect 400.
 curl -i -X POST "$VITE_SUPABASE_URL/functions/v1/delete-account" \
-  -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H "Authorization: Bearer $TOKEN"
+  -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" -d '{}'
+
+# 5. Wrong password: expect 403 {"error":"Password is incorrect."}. Nothing is deleted.
+curl -i -X POST "$VITE_SUPABASE_URL/functions/v1/delete-account" \
+  -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" -d '{"password":"definitely-wrong"}'
+
+# 6. The real thing: expect 200 {"deleted":true}. The user, profile, listings, and photos are gone.
+curl -i -X POST "$VITE_SUPABASE_URL/functions/v1/delete-account" \
+  -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" -d '{"password":"<their password>"}'
 ```
+
+The password ends up in your shell history. Use a throwaway test account, and clear the history
+line afterwards if you like (`history -d <n>` in bash).
 
 Don't paste real tokens into chats, PRs, or issues.
