@@ -12,6 +12,18 @@ dist
 dist-ssr
 *.local
 
+# Env files hold keys: never commit them (any name ending in .env, or .env.something).
+# Keep an example file committable if we ever add one.
+*.env
+.env.*
+!.env.example
+# Created by `vercel link`
+.vercel
+# Created by the Supabase CLI (`supabase link` / `functions deploy`): local project info
+supabase/.temp/
+# Claude Code worktrees: full repo copies (with node_modules and a link to .env)
+.claude/worktrees/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -23,3 +35,5 @@ dist-ssr
 *.sln
 *.sw?
 .env
+# Playwright MCP screenshots and page snapshots
+.playwright-mcp/

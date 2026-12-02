@@ -56,6 +56,7 @@ Each task's PR must include the tests in its row. You can add more, but not fewe
 | **SET-05** | Deleting the account requires the confirm modal. Canceling does nothing. |
 | **HOME-01/02** | Signed out: shows the sign-in CTA. Signed in: shows recent listings (mocked helper) and an empty state when there are none. |
 | **OPS-03** | `vercel.json` has the SPA rewrite to `/index.html` (a Vitest test that reads the file). |
+| **OPS-09** | No automated test: config only. Check that `git check-ignore -v --no-index supabase.env .env.production .vercel/x` matches all three, and that `.env.example` is not ignored. |
 | **SEC-08** | Smoke test: the Terms page renders the in-person-only and never-prepay rules. |
 
 ### Sanket: data, Feed, server-side auth

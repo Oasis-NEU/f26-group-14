@@ -17,6 +17,8 @@ export default function SignIn() {
   const [unverified, setUnverified] = useState(false)
   const [needsVerifying, setNeedsVerifying] = useState(false)
   const location = useLocation()
+  // True when RequireAuth redirected here and remembered the page the user wanted.
+  const sentFromProtectedPage = Boolean(location.state?.from)
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -56,7 +58,7 @@ export default function SignIn() {
   if (needsVerifying) {
     return (
       <PageShell variant="hero" decorated>
-        <TopBar />
+        <TopBar loginTo="/signup" label="Sign up" state={location.state} />
         <div className="form-card">
           <h1 style={{ fontSize: 32, marginBottom: 16 }}>Verify your email</h1>
           <VerifyCodeForm
@@ -71,9 +73,19 @@ export default function SignIn() {
 
   return (
     <PageShell variant="hero" decorated>
-      <TopBar loginTo="/signup" />
+      <TopBar loginTo="/signup" label="Sign up" state={location.state} />
       <div className="form-card">
         <h1 style={{ fontSize: 36, marginBottom: 24 }}>Sign in</h1>
+
+        {/* AUTH-06: RequireAuth sends people here with state.from when they open a page that
+            needs an account. That also happens when a session expires or is signed out in
+            another tab: Supabase fires onAuthStateChange with no session, App.jsx clears it,
+            and RequireAuth redirects. This notice explains the jump in both cases. */}
+        {sentFromProtectedPage && (
+          <p className="form-message" role="status" style={{ marginBottom: 16 }}>
+            Please sign in to continue.
+          </p>
+        )}
 
         <form className="form-stack" onSubmit={handleSubmit}>
           <label>

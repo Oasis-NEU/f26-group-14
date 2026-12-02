@@ -1,0 +1,91 @@
+# OPS-01: deploy to Vercel from GitHub Actions (see docs/adr/0003-hosting-on-vercel.md).
+#
+# Every PR from this repo gets its own preview site, and the bot comments the link on the PR.
+# Every push to main is deployed to production. We use Actions instead of Vercel's GitHub app,
+# so it works without installing anything on the Oasis-NEU organization.
+#
+# Needs three repo secrets: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID.
+# Until they're set, the job skips itself instead of failing.
+name: Deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Adds a "Run workflow" button (Actions → Deploy). Use it if GitHub ever misses a push to main,
+  # as it did during the 2026-12-02 Actions outage. A manual run deploys main to production.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write   # only to comment the preview link on the PR
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  # Replace an older preview on the same PR, but never cancel a production deploy.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  # Pinned like the actions below, so a new CLI release can't change our deploys by surprise.
+  VERCEL_CLI: vercel@66.2.0
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Fork PRs never get secrets, so only deploy branches from this repo.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Skip until the Vercel secrets are set
+        id: check
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "Vercel secrets are not set yet; skipping the deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.check.outputs.ready == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - if: steps.check.outputs.ready == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+
+      # "preview" for PRs, "production" for main.
+      - if: steps.check.outputs.ready == 'true'
+        name: Pick the environment
+        run: echo "TARGET=${{ github.event_name != 'pull_request' && 'production' || 'preview' }}" >> "$GITHUB_ENV"
+
+      # Downloads the project settings and that environment's env vars (VITE_SUPABASE_*) from Vercel.
+      - if: steps.check.outputs.ready == 'true'
+        name: Pull Vercel settings
+        run: npx --yes "$VERCEL_CLI" pull --yes --environment="$TARGET" --token="${{ secrets.VERCEL_TOKEN }}"
+
+      # Builds here on GitHub (npm ci + vite build), so the deploy uses exactly this commit.
+      - if: steps.check.outputs.ready == 'true'
+        name: Build
+        run: npx --yes "$VERCEL_CLI" build ${{ github.event_name != 'pull_request' && '--prod' || '' }} --token="${{ secrets.VERCEL_TOKEN }}"
+
+      - if: steps.check.outputs.ready == 'true'
+        name: Deploy
+        id: deploy
+        run: |
+          url=$(npx --yes "$VERCEL_CLI" deploy --prebuilt ${{ github.event_name != 'pull_request' && '--prod' || '' }} --token="${{ secrets.VERCEL_TOKEN }}")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed to $url"
+
+      - if: steps.check.outputs.ready == 'true' && github.event_name == 'pull_request'
+        name: Comment the preview link on the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "Preview deployed for $HEAD_SHA: $PREVIEW_URL"

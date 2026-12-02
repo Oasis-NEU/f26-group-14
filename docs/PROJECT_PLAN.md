@@ -171,33 +171,34 @@ Copy this block into your own log and tick it off there.
 > **Sign-in and the Settings profile are already built** (see the revised ADR-0005). Please review and restyle them rather than rebuild. Your biggest open items are deploy (OPS-\*), Home, and the rest of Settings.
 
 **Sign-in and sessions** *(from Austin)*
-- [ ] **AUTH-01** Review the revised ADR-0005 (email and password, plus a 6-digit code to verify the email once) and mark it Accepted, or push back
-- [x] **AUTH-02** (#6) `/signin` (email and password), `/signup` (name, campus, email, password → code), `/reset-password` (email → code → new password). The shared code step is `src/components/auth/VerifyCodeForm.jsx`. **Still to do:** restyle onto TPL-04, plus tests (TEST-01)
-- [ ] **AUTH-04** (partial) The session lives in `App.jsx` and is passed to pages as a prop. **Still to do:** move it into an `AuthProvider` and a `useSession()` hook in `src/lib/auth.jsx`, subscribed to `onAuthStateChange`
+- [x] **AUTH-01** (#19) Review the revised ADR-0005 (email and password, plus a 6-digit code to verify the email once) and mark it Accepted, or push back. *Accepted 2026-12-02, with its known limits recorded.*
+- [x] **AUTH-02** (#6) `/signin` (email and password), `/signup` (name, campus, email, password → code), `/reset-password` (email → code → new password). The shared code step is `src/components/auth/VerifyCodeForm.jsx`. Backfill tests added (#24). **Still to do:** restyle onto TPL-04
+- [ ] **AUTH-04** (partial) `AuthProvider` and `useSession()` are built in `src/lib/auth.jsx` with tests (#21), but nothing uses them yet. **Still to do (after #10 and #13 merge):** wrap `<App />` in `main.jsx`, delete `App.jsx`'s own session state, and switch pages from the `session` prop to `useSession()`. Original task: move it into an `AuthProvider` and a `useSession()` hook in `src/lib/auth.jsx`, subscribed to `onAuthStateChange`
 - [x] **AUTH-05** (#6) `<RequireAuth>` guards `/sell`, `/settings`, `/profile/:id`, and `/listing/:id/edit`, and sends users back to where they were after signing in
-- [ ] **AUTH-06** (partial) Sign out works (nav button). **Still to do:** go to `/` after signing out, and handle expired sessions gracefully
+- [x] **AUTH-06** (#27) Sign out (the Settings button, SH-07) goes to `/`, and an expired session lands on `/signin` with "Please sign in to continue." *A race that still sent the user to `/signin` after clicking Sign out was fixed in the follow-up PR (auth-06-fix-sign-out-race).*
 - [x] **AUTH-07** (#6) Change password in Settings requires the current password
-- [ ] **AUTH-08** Turn on "Prevent use of leaked passwords" in Supabase Auth, if the plan allows it (the last open security-advisor warning)
+- [x] **AUTH-08** ~~Turn on "Prevent use of leaked passwords" in Supabase Auth, if the plan allows it (the last open security-advisor warning)~~ **Won't do (2026-12-02):** it needs Supabase Pro, and we're on Free. Recorded as an accepted risk in ADR-0005. As a partial mitigation, passwords now need 8+ characters with a letter and a digit (#36). Revisit if the project moves to Pro.
 
 **Settings page (`/settings`)**
-- [x] **SET-01** (#6) Profile: first and last name, avatar upload (`avatars` bucket, shrunk to 400px), bio, campus. *(Residence hall and grad year were dropped; see DATA-12.)* **Still to do:** restyle onto TPL-04
-- [ ] **SET-02** Move-out date. It drives the "moving out soon" urgency badges (needs DATA-12)
-- [ ] **SET-03** Payment handles: Venmo, Zelle, payment link (shown on your listings). **Never ask for card numbers or API keys** (needs DATA-12)
-- [ ] **SET-04** Notification preferences (new-message emails, reminders). Zane's emails read these (needs DATA-12)
-- [ ] **SET-05** Account: delete account. *(Sign out is in the nav)*
+- [x] **SET-01** (#6) Profile: first and last name, avatar upload (`avatars` bucket, shrunk to 400px), bio, campus. *(Residence hall and grad year were dropped; see DATA-12.)* Backfill tests for SET-01 and AUTH-07 added (#23). **Still to do:** restyle onto TPL-04
+- [x] **SET-02** (#30) Move-out date in Settings (`profiles.move_out_date`, DATA-12). It drives the "moving out soon" urgency badges. The form rejects a date in the past.
+- [x] **SET-03** (#30) Payment handles in Settings: Venmo, Zelle, an `https://` payment link. Shown on your listings and visible to signed-in students; checked in the form and by DB constraints. **Never ask for card numbers or API keys**
+- [x] **SET-04** (#30) Notification preferences in Settings (new-message emails, reminders; `notify_new_messages`, `notify_reminders`, default on). Zane's emails read these
+- [x] **SET-05** (#25) Account: delete account, through the `delete-account` Edge Function (ADR-0012), with the password re-checked on the server. *Deployed 2026-12-02 and verified end to end on the live site with a throwaway account. Sign out is on Settings (#27, #31).*
 
 **Home page (`/`)**
-- [ ] **HOME-01** Signed-out landing, copied from TPL-01
+- [x] **HOME-01** Signed-out landing. *Built by Austin in d053ca6 (the hero, "Get started" → `/signup`, "Browse" → `/feed`, top-bar Login → `/signin`), with tests added in `src/pages/home.test.jsx` (testing.md: "signed out: shows the sign-in CTA"). TPL-01 was never made, so if Austin publishes it, Home should be re-checked against it.*
 - [ ] **HOME-02** Signed-in home: recent listings from your campus (reuse Sanket's feed helpers) and a "moving out soon" strip once DATA-12 exists
 
 **Deploy and CI** *(from Austin)*
-- [ ] **OPS-01** Finalize ADR-0003. Link the repo to Vercel and turn on a preview deploy for every PR
-- [ ] **OPS-02** Env vars in Vercel (`vercel:env`) for preview and production
-- [ ] **OPS-03** Create `vercel.json` with the SPA rewrite so deep links like `/feed` and `/listing/7` don't 404 (Zane adds headers to it in SEC-02)
-- [ ] **OPS-04** GitHub Action that runs `npm ci`, `npm run lint`, and `npm run build` on every PR (add `npm test` once OPS-05 lands)
-- [ ] **OPS-08** Protect `main` on GitHub: require a PR, 1 approval, and green CI; no direct pushes ([branches-and-prs.md](workflow/branches-and-prs.md))
+- [x] **OPS-01** (#20) Finalize ADR-0003. Link the repo to Vercel and turn on a preview deploy for every PR. *Deploys run from GitHub Actions (`deploy.yml`); production is live at https://huskyexchange.vercel.app.*
+- [x] **OPS-02** (#20) Env vars in Vercel (`vercel:env`) for preview and production. *`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` set 2026-12-02; the token is renewed every 180 days (next: ~late May 2027).*
+- [x] **OPS-03** (#16) Create `vercel.json` with the SPA rewrite so deep links like `/feed` and `/listing/7` don't 404 (Zane adds headers to it in SEC-02)
+- [x] **OPS-04** (#15) GitHub Action that runs `npm ci`, `npm run lint`, and `npm run build` on every PR. `npm test` was added once OPS-05 (#12) landed.
+- [x] **OPS-08** Protect `main` on GitHub. *Set 2026-12-02, by team choice: a PR can merge only when the `lint-and-build` check passes; no approval is required; direct pushes stay allowed (repo admins bypass the rule, and everyone is an admin); force-pushes and deleting `main` are blocked. This is looser than [branches-and-prs.md](workflow/branches-and-prs.md) (PR + 1 approval, no direct pushes). Undo or tighten it under GitHub → Settings → Branches.*
+- [x] **OPS-09** (#17) Ignore every env-style file (`*.env`, `.env.*`, keeping `.env.example`) and `.vercel`, and stop tracking the empty `supabase.env` committed in 821fcef, so a key pasted into it can't reach the public repo
 - [ ] **OPS-07** Production deploy on a custom domain (for example, `huskyexchange.app`, the domain used for email). Add the production URL to Supabase Auth's allowed redirect URLs
-- [ ] **SEC-08** *(from Austin)* (partial) The listing page already shows safety tips. **Still to do:** a Terms and fraud-prevention page: in-person payment only, meet in public campus spots, never prepay, common scams
+- [x] **SEC-08** *(from Austin)* (#18) The listing page shows safety tips, and the Terms and fraud-prevention page is at `/terms`: in-person payment only, meet in public campus spots, never prepay, common scams
 
 ---
 
@@ -207,7 +208,7 @@ Copy this block into your own log and tick it off there.
 **Subagent:** `feed-and-data` · **ADRs:** [0006](adr/0006-data-model-and-rls.md), [0010](adr/0010-campuses-and-option-lists-in-code.md)
 
 **Test runner** *(from Austin)*
-- [ ] **OPS-05** **Do this first: everyone's tests depend on it.** Add Vitest, React Testing Library, user-event, jest-dom, and jsdom; add `npm test` and `npm run test:watch`; add a shared mock for `src/lib/supabase.js`. Follow the stack in [testing.md](workflow/testing.md)
+- [ ] 🚧 (ops-05-vitest) **OPS-05** **Do this first: everyone's tests depend on it.** Add Vitest, React Testing Library, user-event, jest-dom, and jsdom; add `npm test` and `npm run test:watch`; add a shared mock for `src/lib/supabase.js`. Follow the stack in [testing.md](workflow/testing.md)
 - [ ] **TEST-01** Backfill the required tests for features already built (merged in #6) (see "Already built: backfill" in [testing.md](workflow/testing.md)). Each owner writes the tests for their area. Sanket writes the shared mock and the first examples
 
 **Data**
@@ -222,14 +223,14 @@ Copy this block into your own log and tick it off there.
 - [x] **DATA-09** (#6) Campuses: required `listings.campus` and optional `profiles.campus`, checked against the 14 NEU campuses. Guests can see a listing's campus but not a profile's
 - [x] **DATA-10** (#6) Guest browsing: the `anon` role gets column-level `select` on `listings` (no `seller_email`) and on `profiles` (`id`, `first_name`)
 - [x] **DATA-11** (#6) Security-advisor fixes: pinned `search_path` on `restrict_to_northeastern`, revoked API access to `rls_auto_enable`, blocked sign-ups with no email
-- [ ] **DATA-12** Plan-era columns that aren't built yet. Add them only if the team still wants them: `retail_price`, `available_from` / `gone_by` (listings), `move_out_date`, `venmo_handle`, `zelle_contact`, `payment_link_url`, notification preferences (profiles). These unblock SET-02/03/04, SELL-05, and MAIL-06
+- [ ] 🚧 (data-12-profile-and-listing-columns) **DATA-12** Plan-era columns that aren't built yet. Add them only if the team still wants them: `retail_price`, `available_from` / `gone_by` (listings), `move_out_date`, `venmo_handle`, `zelle_contact`, `payment_link_url`, notification preferences (profiles). These unblock SET-02/03/04, SELL-05, and MAIL-06
 - [ ] **DATA-13** Multiple photos per listing (`listing_images` table with a `position` order). Pairs with SELL-06
 
 **Security fixes from the audit of #6** (Zane reviews them under SEC-04; each one needs a pgTAP test, see testing.md)
 - [ ] **DATA-14** Signed-in users can read **every seller's email** straight from the API. The `authenticated` select policy on `listings` is `using (true)` with no column grants, unlike `anon`. Either give signed-in users column grants too, or serve the email only through the listing page's contact action
 - [ ] **DATA-15** `listings` has no column-level insert/update grants (`profiles` has them). A seller can set `created_at` to a future date and pin their listing to the top of the feed, which sorts by `created_at desc`. Grant insert/update only on the columns users should set
 - [ ] **DATA-16** `photo_url` and `avatar_url` take any URL, and every viewer's browser loads it, guests included. That allows tracking pixels or files that skip the bucket limits. Store bucket paths, or add a check that the URL is in our own storage. Cap `meetup_location` length too
-- [ ] **DATA-17** `listing-photos` has insert, update, and delete policies but no SELECT policy. Storage `remove()` may need SELECT, so deleting a replaced photo could fail silently and leave orphaned public files. Test it, and add an owner-only SELECT policy if needed
+- [ ] 🚧 (data-17-photo-cleanup) **DATA-17** `listing-photos` has insert, update, and delete policies but no SELECT policy. Storage `remove()` may need SELECT, so deleting a replaced photo could fail silently and leave orphaned public files. Test it, and add an owner-only SELECT policy if needed
 - [ ] **AUTH-09** The "before user created" hook only runs at signup. Check what stops a user from changing their email to a non-NEU address (`updateUser({ email })`), and block it on the server if nothing does
 - [x] **AUTH-03** *(from Austin)* (#6) The school email domain is enforced **on the server** by the "before user created" hook `public.restrict_to_northeastern`. It rejects non-`@northeastern.edu` emails and missing emails. Checked with direct calls. **Still to do:** a pgTAP test (TEST-01)
 - [ ] **SEC-07** *(from Austin)* Abuse: tune the Supabase auth rate limits; add a "Report listing" button and `reports` flow
@@ -301,6 +302,7 @@ Copy this block into your own log and tick it off there.
 - [ ] **SH-04** Launch checklist: all P1 tasks done, security scan clean, prod env vars set, rollback plan written
 - [x] **SH-05** (#6) `page-setup` merged to `main`, so everyone builds on the real app
 - [ ] **SH-06** Delete the unused local `server/` Express folder (never committed). ADR-0002 says there's no custom server
+- [ ] 🚧 (sh-07-restore-sign-out) **SH-07** Restore Sign out. The new `TopNav` from d053ca6 (pushed straight to main) dropped the only Sign out button. Also remove the committed `.playwright-mcp/` screenshots and ignore that folder. (Found by Sanket; sign-in is Adel's area)
 
 ---
 
