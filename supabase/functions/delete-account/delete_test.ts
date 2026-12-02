@@ -147,6 +147,49 @@ Deno.test('OPTIONS (CORS preflight) answers ok and deletes nothing', async () =>
   assertEquals(deletedUsers, [])
 })
 
+// CORS (SET-05 hardening): only our own sites may read this function's answers in a browser.
+const preflightFrom = (origin: string) =>
+  new Request('http://localhost/', { method: 'OPTIONS', headers: { Origin: origin } })
+
+for (const origin of [
+  'https://huskyexchange.vercel.app', // production
+  'https://huskyexchange-c0160qeht-f26-group.vercel.app', // a PR preview deploy
+  'http://localhost:5173', // npm run dev
+  'http://localhost:5174',
+]) {
+  Deno.test(`CORS allows our own origin: ${origin}`, async () => {
+    const { deps } = makeDeps()
+    const res = await handleRequest(preflightFrom(origin), deps)
+    assertEquals(res.status, 200)
+    assertEquals(res.headers.get('Access-Control-Allow-Origin'), origin)
+    assertEquals(res.headers.get('Vary'), 'Origin')
+  })
+}
+
+for (const origin of [
+  'https://evil.example',
+  'https://huskyexchange.vercel.app.evil.example', // look-alike: ours as a prefix
+  'https://huskyexchange-x-f26-group.vercel.app.evil.example', // look-alike preview
+  'https://evil-f26-group.vercel.app', // someone else's Vercel project
+  'http://huskyexchange.vercel.app', // http, not https
+]) {
+  Deno.test(`CORS does not allow other origins: ${origin}`, async () => {
+    const { deps } = makeDeps()
+    const res = await handleRequest(preflightFrom(origin), deps)
+    assertEquals(res.headers.get('Access-Control-Allow-Origin'), null)
+  })
+}
+
+Deno.test('error answers to our site also carry CORS, so the page can show the message', async () => {
+  const { deps } = makeDeps()
+  const res = await handleRequest(
+    new Request('http://localhost/', { method: 'POST', headers: { Origin: 'https://huskyexchange.vercel.app' } }),
+    deps,
+  )
+  assertEquals(res.status, 401)
+  assertEquals(res.headers.get('Access-Control-Allow-Origin'), 'https://huskyexchange.vercel.app')
+})
+
 Deno.test('any method other than POST gets 405', async () => {
   const { deps, deletedUsers } = makeDeps()
   const res = await handleRequest(new Request('http://localhost/', { method: 'GET' }), deps)

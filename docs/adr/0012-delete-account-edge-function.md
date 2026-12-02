@@ -87,3 +87,7 @@ Our app only writes flat `<uid>/<file>` folders, so real users never get near th
 - The function has to be deployed (`supabase functions deploy delete-account`) before the
   Settings button works. Until then, the button shows an error and nothing is deleted.
 - Edge Function tests use `deno test` and the `*_test.ts` name so Vitest doesn't pick them up.
+
+## CORS (added 2026-12-02)
+
+The function used to answer CORS with `Access-Control-Allow-Origin: *`. It now echoes the origin only for our own sites (production, this project's Vercel preview deploys, and local dev), and leaves the header off for any other site. That closes the open question from the security review. **When the custom domain lands (OPS-07), add it to `ALLOWED_ORIGINS` and redeploy.**
