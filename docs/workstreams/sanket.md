@@ -37,6 +37,14 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Next / blocked on:** ...
 ```
 
+### 2026-12-02 — New profile and listing columns, ready for review (DATA-12) (written by Adel's Claude)
+
+- **Did:** Added one migration, not applied to any database yet. `profiles` gets `move_out_date`, `venmo_handle`, `zelle_contact`, `payment_link_url`, `notify_new_messages`, and `notify_reminders`. `listings` gets `retail_price`, `available_from`, and `gone_by`. Each column has its check (Venmo format, `https://` link, length caps, retail price ≥ 0, gone-by not before available-from). Guests get none of the new profile columns but can read the three listing columns. Signed-in users may update the new profile columns on their own row. Added the first pgTAP file.
+- **Files:** `supabase/migrations/20261202120000_data_12_profile_columns.sql`, `supabase/tests/data_12_profile_columns.test.sql`, `supabase/README.md`, `docs/adr/0006-data-model-and-rls.md`
+- **Verified:** no Docker here, so `supabase test db` couldn't run. Instead, all 8 migrations and the pgTAP file ran in PGlite (Postgres 17 in WASM, with the pgTAP extension) on top of a stub of Supabase's roles and the `auth` and `storage` schemas: 41/41 pass. Without the migration, the file errors out. With the owner update grant removed, 6 tests fail. With `venmo_handle` granted to anon, 1 test fails. Advisors not run (nothing applied).
+- **Decisions:** owner-only read of `move_out_date` and the notification flags isn't possible with column grants (they're per role, not per row), so signed-in users can read them. The reasoning is in ADR-0006. Sanket decides whether to move the flags into an owner-only table.
+- **Next / blocked on:** Sanket reviews it and applies it with `supabase db push` after the DATA-02 repair (steps in `supabase/README.md`), then runs the advisors. Zane reviews the grants (SEC-04). SET-02/03/04 (Adel) is stacked on this branch and must not deploy before the migration is live.
+
 ### 2026-11-15 — Photos are really deleted now (DATA-17)
 
 - **Did:** Confirmed the bug: as the seller, the database showed **0 of their 3** `listing-photos` files, because the bucket had no SELECT policy. Storage's `remove()` only deletes files you can see, so it deleted nothing and still said "no error". Added an owner-only SELECT policy (applied to the live project). Added `removeListingPhoto()` in `src/lib/listingPhotos.js`, which treats "deleted nothing" as an error. Delete listing and Edit (replacing a photo) now use it and log a console error if the file stays.
