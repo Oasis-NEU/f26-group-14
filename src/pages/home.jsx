@@ -69,6 +69,7 @@ function MemberHotDeals({ session }) {
   const userId = session?.user?.id
 
   const [campus, setCampus] = useState(null) // null means "no campus set": show every campus
+  const [avatarUrl, setAvatarUrl] = useState(null) // your profile picture, for the Hello pill
   const [deals, setDeals] = useState([])
   const [movingOut, setMovingOut] = useState([])
   const [loading, setLoading] = useState(true)
@@ -80,7 +81,11 @@ function MemberHotDeals({ session }) {
     async function loadHome() {
       // Step 1: the user's campus. maybeSingle() gives data = null (not an error) if the
       // profile row doesn't exist yet, so a brand-new user just sees every campus.
-      const profile = await supabase.from('profiles').select('campus').eq('id', userId).maybeSingle()
+      const profile = await supabase
+        .from('profiles')
+        .select('campus, avatar_url')
+        .eq('id', userId)
+        .maybeSingle()
       if (ignore) return
       if (profile.error) {
         setError(profile.error.message)
@@ -116,6 +121,7 @@ function MemberHotDeals({ session }) {
       if (ignore) return
 
       setCampus(userCampus)
+      setAvatarUrl(profile.data?.avatar_url || null)
       if (dealsResult.error) {
         setError(dealsResult.error.message)
       } else {
@@ -138,7 +144,7 @@ function MemberHotDeals({ session }) {
 
       <GlassCard variant="hero">
         <div className="hotdeals-greeting">
-          <UserPill username={username.toUpperCase()} />
+          <UserPill username={username.toUpperCase()} avatarUrl={avatarUrl} />
         </div>
         <div className="hero-copy">
           <h1 className="hero-title">
