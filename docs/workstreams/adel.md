@@ -32,6 +32,31 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Next / blocked on:** ...
 ```
 
+### 2026-12-03 — Night 2: sign-out, delete account, and auth test backfill (AUTH-06, SET-05, TEST-01)
+
+- **Did:** Four more draft PRs. Each one was built by a subagent in its own worktree, then reviewed and fixed by the main session.
+  - **#22 `auth-06-sign-out-home`** (a **stacked PR**, base `ops-05-vitest`, because it changes Sanket's SignOutButton from #13): sign-out now goes to `/`. `/signin` shows "Please sign in to continue." when `RequireAuth` sent the user there, which also covers expired or revoked sessions (Supabase fires `onAuthStateChange` with a null session).
+  - **#23 `test-01-settings-tests`:** 9 SET-01 and AUTH-07 tests. After review, two assertions that couldn't fail now reset the mocks after page load; proven by deleting `.eq('id', userId)` and watching the test fail.
+  - **#24 `test-01-auth-tests`:** `isAllowedEmail` extracted to `src/lib/email.js`, plus 26 AUTH-02 and AUTH-05 tests. A script broke the code 26 ways, and each break was caught.
+  - **#25 `set-05-delete-account`:**
+    - The `delete-account` Edge Function: the id comes from the token only; the **current password is re-checked on the server**; storage is wiped first, then `deleteUser`, and the rows cascade; depth and file caps.
+    - An accessible `ConfirmDialog` (focus trap, Escape, inert background).
+    - ADR-0012. It was renumbered from 0011, which the plan reserves for MSG-01.
+- **Files:** `SignOutButton.jsx`, `signin.jsx`, `src/lib/email.js`, `signup.jsx` (+2), `src/lib/deleteAccount.js`, `src/components/ui/ConfirmDialog.jsx`, `settings.jsx` (a Delete account section), `supabase/functions/delete-account/*`, 9 new test files, ADR-0012, and ADR-0005 (+1 line, here)
+- **Verified:**
+  - Combined local branch (`main` + all 11 of Adel's branches + `ops-05-vitest`): `npm ci`, lint and build pass, and **82/82 tests** pass.
+  - **110 dry-run merges**, with no conflicts.
+  - Independent code review: no blockers; should-fix items applied.
+  - Security review: no critical or high issues; the medium (re-authentication) and low (caps) findings are fixed.
+  - **Not done:** real `deno test` (Deno isn't installed; the tests ran through a Vitest shim), screenshots, and deploying the Edge Function.
+- **Decisions:** [ADR-0012](../adr/0012-delete-account-edge-function.md) (hard delete through an Edge Function, relying on the cascade, with server-side re-authentication).
+- **Next / blocked on:**
+  - Deploy `delete-account` after Zane's review.
+  - #22 retargets to `main` when #12 merges.
+  - Austin: a danger button variant, and an accessibility check of the sign-in notice.
+  - Zane: the Deno test naming (`*_test.ts` vs the `*.test.ts` row) and the CORS origin.
+  - Sanket: a `supabase/config.toml` with `verify_jwt = true` when he sets up the CLI (DATA-02).
+
 ### 2026-12-02 — Seven draft PRs: deploy, CI, Terms, env safety, ADRs, AuthProvider (OPS-01/03/04/09, SEC-08, AUTH-01/04)
 
 - **Did:** Overnight session with Claude. Every branch is made from `origin/main` (`d053ca6`) and opened as a **draft** PR (#15–#21):
