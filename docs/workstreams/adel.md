@@ -34,22 +34,23 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 
 ### 2026-12-02 — Seven draft PRs: deploy, CI, Terms, env safety, ADRs, AuthProvider (OPS-01/03/04/09, SEC-08, AUTH-01/04)
 
-- **Did:** Overnight session with Claude. Every branch is made from `origin/main` (`d053ca6`) and opened as a **draft** PR:
-  - `ops-03-spa-rewrite`: `vercel.json` rewrite to `/index.html`, except `/assets/`, plus a test
-  - `ops-04-ci`: CI workflow (`npm ci`, lint, build), with actions pinned to commit SHAs and Dependabot for actions
-  - `sec-08-terms-page`: the `/terms` page in a `<main>` landmark, plus a smoke test
-  - `ops-09-gitignore-env` (new task): ignores `*.env`, `.env.*` and `.vercel`, and untracks `supabase.env`
-  - `auth-01-adr-0005-review`: ADR-0005 **Accepted**, with its known limits recorded; carries this log
-  - `ops-01-vercel-setup`: ADR-0003 setup section (stays Proposed until Vercel is linked)
-  - `auth-04-auth-provider`: `src/lib/auth.jsx` (`AuthProvider` and `useSession`), foundation only, not wired in yet
+- **Did:** Overnight session with Claude. Every branch is made from `origin/main` (`d053ca6`) and opened as a **draft** PR (#15–#21):
+  - #16 `ops-03-spa-rewrite`: `vercel.json` rewrite to `/index.html`, except `/assets/`, plus a test
+  - #15 `ops-04-ci`: CI workflow (`npm ci`, lint, build) on Node 22, with actions pinned to commit SHAs and Dependabot for actions. **It passed on GitHub on its own PR.**
+  - #18 `sec-08-terms-page`: the `/terms` page in a `<main>` landmark, plus a smoke test
+  - #17 `ops-09-gitignore-env` (new task): ignores `*.env`, `.env.*` and `.vercel`, and untracks `supabase.env`
+  - #19 `auth-01-adr-0005-review`: ADR-0005 **Accepted**, with its known limits recorded; carries this log
+  - #20 `ops-01-vercel-setup`: ADR-0003 setup section (stays Proposed until Vercel is linked)
+  - #21 `auth-04-auth-provider`: `src/lib/auth.jsx` (`AuthProvider` and `useSession`), foundation only, not wired in yet. Includes a fix for a race the security review found: a sign-out arriving before the first `getSession()` answer was being overwritten.
 - **Files:** `vercel.json`, `.github/workflows/ci.yml`, `.github/dependabot.yml`, `src/pages/terms.jsx`, `src/App.jsx` (+2), `src/lib/auth.jsx`, three test files, `.gitignore`, ADR-0003, ADR-0005, the ADR index, `PROJECT_PLAN.md` (🚧 lines), `testing.md` (an OPS-09 row)
 - **Verified:**
   - `npm run lint` and `npm run build` pass on every branch.
   - Each new test was seen to fail, then pass.
-  - On a local-only branch (`adel-local-preview` = `main` + all 7 branches + `ops-05-vitest`): `npm ci`, lint and build pass, and **18/18 tests** pass.
+  - On a local-only branch (`adel-local-preview` = `main` + all 7 branches + `ops-05-vitest`): `npm ci`, lint and build pass, and **19/19 tests** pass.
   - All 8 routes return 200 from the dev server.
   - 56 dry-run merges show no conflicts with each other or with teammates' open PRs (#10 already conflicts with `main` on its own).
   - An independent code review was run, and its 5 should-fix items and 4 nits were applied.
+  - A security review (`ecc:security-reviewer`) found no critical, high or medium issues, and no secret anywhere in git history. Its two code-level lows were fixed: the AUTH-04 race and the Node pin.
   - **Not done:** 390px and 1280px screenshots (no Chrome installed) and a real Vercel preview.
 - **Decisions:** ADR-0005 Accepted. No new ADRs.
 - **Next / blocked on:**
