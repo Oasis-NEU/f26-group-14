@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { shrinkImage } from '../lib/shrinkImage'
 import { CAMPUS_NAMES } from '../lib/listingOptions'
+import { deleteAccount } from '../lib/deleteAccount'
+import ConfirmDialog from '../components/ui/ConfirmDialog'
 import Avatar from '../components/ui/Avatar'
 import PageShell from '../components/ui/PageShell'
 import TopNav from '../components/ui/TopNav'
@@ -188,6 +190,12 @@ export default function Settings({ session }) {
               <ChangePasswordForm email={session.user.email} />
             </div>
           </div>
+
+          {/* SET-05: kept outside the box above on purpose, so it doesn't collide with other
+              branches that add things inside it. */}
+          <div style={{ maxWidth: 560, marginTop: 56 }}>
+            <DeleteAccountSection />
+          </div>
         </>
       )}
     </PageShell>
@@ -271,3 +279,78 @@ function ChangePasswordForm({ email }) {
     </form>
   )
 }
+
+// SET-05: the "danger zone" at the bottom of Settings.
+// The button only OPENS a confirm pop-up. Nothing is deleted until the user clicks
+// "Delete my account" inside it. Cancel (or Escape) closes it and does nothing.
+function DeleteAccountSection() {
+  const navigate = useNavigate()
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState('')
+
+  function openConfirm() {
+    setError('')
+    setConfirmOpen(true)
+  }
+
+  function closeConfirm() {
+    setConfirmOpen(false)
+    setError('')
+  }
+
+  async function handleConfirm() {
+    setDeleting(true)
+    setError('')
+
+    // The real work happens on the server (see src/lib/deleteAccount.js).
+    const { error: deleteError } = await deleteAccount()
+
+    if (deleteError) {
+      // Stay on Settings with the pop-up open, so the user can read the message and retry.
+      setDeleting(false)
+      setError(deleteError.message)
+      return
+    }
+
+    // The account is gone and we're signed out, so go to the public home page.
+    navigate('/', { replace: true })
+  }
+
+  return (
+    <section aria-labelledby="delete-account-heading">
+      <h2 id="delete-account-heading" className="section-heading" style={{ margin: '0 0 8px' }}>
+        Delete account
+      </h2>
+      <p className="form-help" style={{ marginBottom: 16 }}>
+        Permanently delete your account, profile, listings, and photos.
+      </p>
+      <Button variant="outline" onClick={openConfirm} style={DANGER_BUTTON_STYLE}>
+        Delete account
+      </Button>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Delete your account?"
+        confirmLabel="Delete my account"
+        busyLabel="Deleting..."
+        onConfirm={handleConfirm}
+        onCancel={closeConfirm}
+        busy={deleting}
+        error={error}
+        danger
+      >
+        <p>This permanently deletes:</p>
+        <ul style={{ margin: '8px 0 12px', paddingLeft: 20 }}>
+          <li>your account and sign-in</li>
+          <li>your profile and profile picture</li>
+          <li>all your listings and their photos</li>
+        </ul>
+        <p><strong>This can't be undone.</strong></p>
+      </ConfirmDialog>
+    </section>
+  )
+}
+
+// A red outline so the button reads as "destructive". Inline so App.css stays untouched.
+const DANGER_BUTTON_STYLE = { borderColor: '#ff8a8a', color: '#ffb3b3' }
