@@ -27,6 +27,42 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Next / blocked on:** ...
 ```
 
+### 2026-12-01 — ADR-0005 review, Home check, and setup checklists (AUTH-01, HOME-01/02, OPS-01/02/07/08, AUTH-08)
+
+- **Did:** A read-only review of `main` (`d053ca6`); no files or settings were changed.
+  - **AUTH-01:** ADR-0005 matches the code. Recommend "Accept with edits": say where sign-out lives, note that the domain hook only runs at sign-up (AUTH-09), say the return path keeps only the pathname, list account enumeration and AUTH-08 as accepted risks, and update the SMTP status.
+  - **HOME-01/02:** partly done by Austin. The guest landing and a signed-in "hot deals" view exist, but there's no campus filter, no "moving out soon" strip (needs DATA-12), and no component tests.
+  - **Checklists written** (with an undo step for each) for OPS-01/02 (Vercel and env vars), OPS-08 (protecting `main`), AUTH-08 (needs Supabase Pro), and OPS-07 (DNS; keep Resend's `mail.` records).
+- **Files:** none changed
+- **Verified:** spot-checked against `main`: Home has no campus filter, `supabase.env` isn't gitignored, `main` returns "Branch not protected", ADR-0005 status is Proposed, and the `/signin` TopBar "Login" goes to `/signup`.
+- **Decisions:** none yet. The ADR-0005 edits are Adel's call.
+- **Next / blocked on:**
+  - Sign-out is missing on `main`: PR #13 merged into `ops-05-vitest`, not `main`.
+  - Austin pushed 3 commits straight to `main`, which is why OPS-08 matters.
+  - Fix `.gitignore` (`*.env`, `.env.*`, `.vercel`).
+  - Vercel may need an Oasis-NEU org owner to approve the GitHub app.
+  - The `vercel` CLI isn't installed. `gh` is logged in with admin rights.
+
+### 2026-12-01 — Deploy config, CI, and Terms page built locally (OPS-03, OPS-04, SEC-08)
+
+- **Did:** Built three tasks on separate local branches, each from `origin/main` (`d053ca6`). Not pushed, no PRs yet.
+  - `ops-03-spa-rewrite` (`aadcdea`): `vercel.json` sends every path to `/index.html`, so deep links don't 404.
+  - `ops-04-ci` (`a89bc4b`): `.github/workflows/ci.yml` runs `npm ci`, lint, and build on every PR and every push to `main`.
+  - `sec-08-terms-page` (`ff4758d`): `/terms` page built from Austin's PageShell, TopNav, GlassCard, and Button, plus one public route in `App.jsx`.
+- **Files:** `vercel.json`, `.github/workflows/ci.yml`, `src/pages/terms.jsx`, `src/App.jsx` (+2), `docs/PROJECT_PLAN.md` (one 🚧 line per branch)
+- **Verified:** `npm run lint` and `npm run build` pass on all three branches. `/terms` returns 200 from the dev server. Not verified: 390px and 1280px screenshots (Playwright had no Chrome) and deep links on a real Vercel preview.
+- **Decisions:** none. CI needs no GitHub secrets, because the build succeeds without `.env`.
+- **Next / blocked on:** review, push, and open three PRs. Ask Austin where to link `/terms` (TopNav's links are hardcoded). Add the `vercel.json` test, the Terms smoke test, and `npm test` in CI once OPS-05 merges.
+
+### 2026-11-01 — Started sign-out redirect (AUTH-06)
+
+- **Did:** Branched `auth-06-sign-out-redirect` off `main` and marked AUTH-06 🚧 in the plan. Scope: after signing out, go to `/`, and handle expired sessions gracefully. In progress.
+- **Did (2026-11-14):** `handleSignOut` now calls `navigate('/')` after `await supabase.auth.signOut()`, so signing out from any page lands on Home and never on `/signin`.
+- **Files:** `src/App.jsx`, `docs/PROJECT_PLAN.md`
+- **Verified:** `npm run lint` passes, `npm run build` passes. Browser check from `/settings`: pending
+- **Decisions:** none
+- **Next / blocked on:** handle expired sessions gracefully (the second half of AUTH-06). The required test ("Sign out calls `signOut` and goes to `/`", from testing.md) is blocked on OPS-05 (Vitest), so verify by hand for now.
+
 ### 2026-11-01 — Reassigned
 
 - **Did:** Design template (DS-\*) moved to Austin. Took over AUTH-01/02/04/05/06, OPS-01/02/03/04/07, and SEC-08 from Austin. Subagent `design-system` was replaced by `account-and-deploy`.
