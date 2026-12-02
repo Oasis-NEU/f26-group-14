@@ -33,6 +33,35 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Next / blocked on:** ...
 ```
 
+### 2026-12-02 (late) — DATA-12 live; SET-02/03/04, HOME-01/02, AUTH-04 done; DS-03 and parts of #10 merged (DATA-02, DATA-12, SET-02..05, HOME-01, HOME-02, AUTH-04, DS-03)
+
+- **Did:**
+  - **DATA-02 (Adel ran it):** `migration repair`. The 3 remote-only history entries were marked reverted, after checking statement by statement that their SQL is already in the repo files, and the 7 repo files were marked applied. `migration list` now matches 7/7.
+  - **DATA-12:** `db push --dry-run` showed only `20261202120000`; Adel ran `db push`. Then **#29** merged.
+  - **SET-02/03/04 (#30):** Settings fields, merged after the columns were live.
+  - **HOME-01 (#38):** tests for the guest landing.
+  - **SET-05 hardening (#39):** the delete function's CORS is limited to our own origins, and the function was redeployed.
+  - **From #10 (#40):** `npm run demo`, `search.test.js`, and the Canva mockups.
+  - **DS-03 (#41):** Austin's profile menu, My listings and Sell restyle, merged with main (ListingForm keeps the DATA-17 photo cleanup). The menu's Log out uses a shared `signOutAndGoHome()`.
+  - **HOME-02 (#42):** campus-filtered hot deals and a "Moving out soon" strip.
+  - **Profile picture everywhere (#43):** nav and Home pill; it updates instantly after Save, via `profileEvents.js`.
+  - **AUTH-04 (#44):** `AuthProvider` wraps the app, every page uses `useSession()`, and there's one subscription.
+  - **Demo onboarding (#45):** rebuilt with the design system on main.
+- **Verified:**
+  - Guest checks on the live DB: the 5 new private profile columns give 42501; `id` and `first_name` are readable; the new listing columns are readable; `seller_email` gives 42501.
+  - `supabase db lint`: clean.
+  - Live CORS: our origin is echoed, and `evil.example` gets none.
+  - CI passed on every PR, and each production deploy succeeded and was checked in the live bundle.
+  - `npm test` 183/183.
+- **Decisions:**
+  - Messages from #10 waits for MSG-01/02 (there's no `messages` table yet).
+  - #10's nav, Sell hub and moving background overlap DS-03, so that's a design call for Zane and Austin.
+  - AUTH-08 is closed as won't-do (Free plan).
+- **Next / blocked on:**
+  - **OPS-07** (the custom domain) needs DNS access. After it, add the domain to the function's `ALLOWED_ORIGINS` and to Supabase's redirect URLs.
+  - Adel to check the new Settings fields in the browser.
+  - CLAUDE.md still says "App.jsx holds the session". Update it with `claude-md-management` (it needs approval).
+
 ### 2026-12-02 — Wire AuthProvider and useSession into the app (AUTH-04)
 - **Did:** Wrapped `<App />` in `<AuthProvider>` (inside `<BrowserRouter>`) in `main.jsx` and deleted `App.jsx`'s own `getSession` / `onAuthStateChange`, so there's one subscription and one source of truth. `App.jsx` now reads `useSession()` only for the "already signed in" redirects on `/signin` and `/signup`. `RequireAuth`, `TopNav`, `ProfileMenu`, `ListingForm` and the pages (home, feed, orders, settings, listing, editlisting, profile, mylistings) read `useSession()` instead of a `session` prop; Sell and Terms no longer need the session at all (TopNav reads it). Behaviour is unchanged: no new queries for guests, same explicit columns.
 - **Files:** `src/main.jsx`, `src/App.jsx`, `src/lib/auth.jsx` (exports `AuthContext` for tests), `src/components/auth/RequireAuth.jsx`, `src/components/ui/TopNav.jsx`, `src/components/ui/ProfileMenu.jsx`, `src/components/listings/ListingForm.jsx`, `src/pages/*.jsx`; tests: new `src/test/renderWithSession.jsx` and `src/App.test.jsx`, plus page and component tests switched to the helper.
