@@ -184,7 +184,7 @@ Copy this block into your own log and tick it off there.
 - [ ] **SET-02** Move-out date. It drives the "moving out soon" urgency badges (needs DATA-12)
 - [ ] **SET-03** Payment handles: Venmo, Zelle, payment link (shown on your listings). **Never ask for card numbers or API keys** (needs DATA-12)
 - [ ] **SET-04** Notification preferences (new-message emails, reminders). Zane's emails read these (needs DATA-12)
-- [ ] **SET-05** Account: delete account. *(Sign out is in the nav)*
+- [ ] 🚧 (set-05-delete-account) **SET-05** Account: delete account. *(Sign out is in the nav)*
 
 **Home page (`/`)**
 - [ ] **HOME-01** Signed-out landing, copied from TPL-01
