@@ -60,6 +60,25 @@ describe('useSession', () => {
     expect(result.current.session).toBeNull()
   })
 
+  it('keeps a sign-out that arrives before getSession answers', async () => {
+    // Make getSession slow: it only answers when we call answerGetSession().
+    let answerGetSession
+    mock.supabase.auth.getSession.mockReturnValueOnce(
+      new Promise((resolve) => { answerGetSession = resolve }),
+    )
+
+    const { result } = renderUseSession()
+    const onChange = mock.supabase.auth.onAuthStateChange.mock.lastCall[0]
+
+    // The user signs out while getSession is still waiting...
+    act(() => onChange('SIGNED_OUT', null))
+    // ...then getSession answers with the old, now stale, session.
+    await act(async () => answerGetSession({ data: { session: fakeSession }, error: null }))
+
+    // The newer sign-out must win: nobody is signed in.
+    expect(result.current).toEqual({ session: null, loading: false })
+  })
+
   it('unsubscribes from auth changes on unmount', async () => {
     const unsubscribe = vi.fn()
     mock.supabase.auth.onAuthStateChange.mockReturnValueOnce({

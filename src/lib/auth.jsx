@@ -35,12 +35,16 @@ export function AuthProvider({ children }) {
     // If the provider unmounts before getSession answers, skip the setState.
     // (Same `ignore` pattern as src/pages/profile.jsx; see Gotchas in CLAUDE.md.)
     let ignore = false
+    // Set once onAuthStateChange has told us anything. Its news is always newer than
+    // the first getSession() answer, so that answer must not overwrite it (for example,
+    // a sign-out that happens while getSession is still loading).
+    let heardAuthEvent = false
 
     // 1. Read the session Supabase already has saved in the browser (if any).
     async function loadSession() {
       const { data } = await supabase.auth.getSession()
       if (ignore) return
-      setSession(data.session)
+      if (!heardAuthEvent) setSession(data.session)
       setLoading(false)
     }
     loadSession()
@@ -49,6 +53,7 @@ export function AuthProvider({ children }) {
     //    TOKEN_REFRESHED, USER_UPDATED, and so on, always with the new session
     //    (or null after signing out).
     const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      heardAuthEvent = true
       setSession(newSession)
     })
 
