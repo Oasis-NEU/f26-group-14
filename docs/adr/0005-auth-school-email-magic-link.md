@@ -23,7 +23,7 @@ The first version of this ADR proposed **passwordless** sign-in (a magic link or
 
 Option 2, built on Supabase Auth:
 
-- **Sign up** (`/signup`): first name, optional last name, optional campus, `@northeastern.edu` email, and password (min 8 characters, confirmed). Supabase emails a **6-digit code**, and the account can't sign in until the code is entered (`verifyOtp`, type `email`). "Confirm email" is turned on in Supabase.
+- **Sign up** (`/signup`): first name, optional last name, optional campus, `@northeastern.edu` email, and password (at least 8 characters with at least one letter and one digit, confirmed; Supabase Auth's "Letters and digits" setting, checked first in the form by `src/lib/password.js`). Supabase emails a **6-digit code**, and the account can't sign in until the code is entered (`verifyOtp`, type `email`). "Confirm email" is turned on in Supabase.
 - **Sign in** (`/signin`): email and password. Unverified accounts get a button to resend the code.
 - **Forgot password** (`/reset-password`): email → 6-digit code (type `recovery`) → new password.
 - **Change password** (Settings): requires the current password, which the app checks by signing in with it first.
@@ -47,4 +47,4 @@ Option 2, built on Supabase Auth:
 - **The return path keeps only the pathname.** `RequireAuth` saves `location.pathname` (`src/components/auth/RequireAuth.jsx:13`), so a query string such as `/feed?campus=Boston` is lost after signing in. This is fine for now; saving `pathname + search` is a one-line follow-up if filters move into the URL (FEED-02).
 - **Account enumeration.** Sign-up says an account "already exists" (`signup.jsx:58`), and sign-in says an account "isn't verified yet" (`signin.jsx:36`). Both reveal whether an email has an account. We accept this because every account is a public `@northeastern.edu` address, and clear messages matter more for a student app. Supabase's auth rate limits (SEC-07) make bulk guessing slow.
 - **A finished reset code signs the user in.** `verifyOtp` with type `recovery` creates a session before the new password is saved (`VerifyCodeForm.jsx:19`). A student who stops at the new-password step stays signed in. This is acceptable, because they just proved they control the inbox.
-- **Leaked-password protection (AUTH-08)** needs Supabase Pro. Until it's on, the only rule is the minimum of 8 characters. If we stay on the Free plan, this is an accepted risk.
+- **Leaked-password protection (AUTH-08)** needs Supabase Pro. Until it's on, the only rules are at least 8 characters with a letter and a digit (set 2026-12-02). If we stay on the Free plan, this is an accepted risk.

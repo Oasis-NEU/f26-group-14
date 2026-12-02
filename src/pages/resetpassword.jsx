@@ -4,9 +4,9 @@ import { supabase } from '../lib/supabase'
 import VerifyCodeForm from '../components/auth/VerifyCodeForm'
 import PageShell from '../components/ui/PageShell'
 import TopBar from '../components/ui/TopBar'
+import { MIN_PASSWORD_LENGTH, passwordProblem } from '../lib/password'
 import Button from '../components/ui/Button'
 
-const MIN_PASSWORD_LENGTH = 8
 
 export default function ResetPassword() {
   const [step, setStep] = useState('email')
@@ -37,8 +37,9 @@ export default function ResetPassword() {
   async function handleSavePassword(event) {
     event.preventDefault()
 
-    if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      setMessage(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`)
+    const weak = passwordProblem(newPassword)
+    if (weak) {
+      setMessage(weak)
       return
     }
     if (newPassword !== confirmPassword) {
@@ -88,7 +89,7 @@ export default function ResetPassword() {
         {step === 'password' && (
           <form className="form-stack" onSubmit={handleSavePassword}>
             <label>
-              New password (at least {MIN_PASSWORD_LENGTH} characters)
+              New password (at least {MIN_PASSWORD_LENGTH} characters, with a letter and a number)
               <input type="password" autoComplete="new-password" value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)} />
             </label>

@@ -47,12 +47,12 @@ describe('Reset password', () => {
       email: 'paws@northeastern.edu', token: '123456', type: 'recovery',
     })
 
-    await user.type(screen.getByLabelText(/^new password/i), 'brandnewpass')
-    await user.type(screen.getByLabelText(/^confirm new password/i), 'brandnewpass')
+    await user.type(screen.getByLabelText(/^new password/i), 'brandnew123')
+    await user.type(screen.getByLabelText(/^confirm new password/i), 'brandnew123')
     await user.click(screen.getByRole('button', { name: 'Save new password' }))
 
     expect(mock.supabase.auth.updateUser).toHaveBeenCalledTimes(1)
-    expect(mock.supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'brandnewpass' })
+    expect(mock.supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'brandnew123' })
     expect(await screen.findByRole('heading', { name: 'Home page' })).toBeInTheDocument()
   })
 
@@ -61,11 +61,24 @@ describe('Reset password', () => {
     renderReset()
 
     await reachPasswordStep(user)
-    await user.type(screen.getByLabelText(/^new password/i), 'brandnewpass')
+    await user.type(screen.getByLabelText(/^new password/i), 'brandnew123')
     await user.type(screen.getByLabelText(/^confirm new password/i), 'somethingelse')
     await user.click(screen.getByRole('button', { name: 'Save new password' }))
 
     expect(screen.getByText("Passwords don't match.")).toBeInTheDocument()
+    expect(mock.supabase.auth.updateUser).not.toHaveBeenCalled()
+  })
+
+  it('does not call updateUser when the new password has no number', async () => {
+    const user = userEvent.setup()
+    renderReset()
+
+    await reachPasswordStep(user)
+    await user.type(screen.getByLabelText(/^new password/i), 'abcdefgh')
+    await user.type(screen.getByLabelText(/^confirm new password/i), 'abcdefgh')
+    await user.click(screen.getByRole('button', { name: 'Save new password' }))
+
+    expect(screen.getByText('Password must include at least one letter and one number.')).toBeInTheDocument()
     expect(mock.supabase.auth.updateUser).not.toHaveBeenCalled()
   })
 })
