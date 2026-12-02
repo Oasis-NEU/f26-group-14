@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { shrinkImage } from '../lib/shrinkImage'
 import { CAMPUS_NAMES } from '../lib/listingOptions'
+import { deleteAccount } from '../lib/deleteAccount'
+import ConfirmDialog from '../components/ui/ConfirmDialog'
 import Avatar from '../components/ui/Avatar'
 import PageShell from '../components/ui/PageShell'
 import TopNav from '../components/ui/TopNav'
@@ -193,6 +195,12 @@ export default function Settings({ session }) {
               <SignOutButton />
             </div>
           </div>
+
+          {/* SET-05: kept outside the box above on purpose, so it doesn't collide with other
+              branches that add things inside it. */}
+          <div style={{ maxWidth: 560, marginTop: 56 }}>
+            <DeleteAccountSection />
+          </div>
         </>
       )}
     </PageShell>
@@ -274,5 +282,102 @@ function ChangePasswordForm({ email }) {
       </Button>
       {message && <p className="form-message">{message}</p>}
     </form>
+  )
+}
+
+// SET-05: the "danger zone" at the bottom of Settings.
+// The button only OPENS a confirm pop-up. Nothing is deleted until the user types their
+// current password and clicks "Delete my account" inside it. Cancel (or Escape) closes it
+// and does nothing.
+//
+// The password is checked on the SERVER (supabase/functions/delete-account/handler.ts), not
+// here. Disabling the button while the box is empty is only a hint for the user.
+function DeleteAccountSection() {
+  const navigate = useNavigate()
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [password, setPassword] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState('')
+
+  function openConfirm() {
+    setError('')
+    setConfirmOpen(true)
+  }
+
+  function closeConfirm() {
+    setConfirmOpen(false)
+    setError('')
+    // Don't keep the password around once the pop-up is closed.
+    setPassword('')
+  }
+
+  async function handleConfirm() {
+    setDeleting(true)
+    setError('')
+
+    // The real work happens on the server (see src/lib/deleteAccount.js).
+    const { error: deleteError } = await deleteAccount(password)
+
+    if (deleteError) {
+      // Stay on Settings with the pop-up open, so the user can read the message and retry.
+      setDeleting(false)
+      setError(deleteError.message)
+      return
+    }
+
+    // The account is gone and we're signed out, so go to the public home page.
+    navigate('/', { replace: true })
+  }
+
+  return (
+    <section aria-labelledby="delete-account-heading">
+      <h2 id="delete-account-heading" className="section-heading" style={{ margin: '0 0 8px' }}>
+        Delete account
+      </h2>
+      <p className="form-help" style={{ marginBottom: 16 }}>
+        Permanently delete your account, profile, listings, and photos.
+      </p>
+      {/* TODO(Austin): danger button variant. Uses the shared outline style until it exists. */}
+      <Button variant="outline" onClick={openConfirm}>
+        Delete account
+      </Button>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Delete your account?"
+        confirmLabel="Delete my account"
+        busyLabel="Deleting..."
+        onConfirm={handleConfirm}
+        onCancel={closeConfirm}
+        busy={deleting}
+        confirmDisabled={password === ''}
+        error={error}
+        danger
+      >
+        <p>This permanently deletes:</p>
+        <ul style={{ margin: '8px 0 12px', paddingLeft: 20 }}>
+          <li>your account and sign-in</li>
+          <li>your profile and profile picture</li>
+          <li>all your listings and their photos</li>
+        </ul>
+        <p><strong>This can't be undone.</strong></p>
+
+        {/* Re-authentication: prove it's really you before anything is deleted. */}
+        {/* .form-stack gives the label and box the same look as the other Settings forms. */}
+        <div className="form-stack" style={{ marginTop: 16 }}>
+          <label>
+            Current password
+            <input
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              disabled={deleting}
+            />
+          </label>
+        </div>
+      </ConfirmDialog>
+    </section>
   )
 }
