@@ -3,6 +3,7 @@
 - **Status:** Proposed. Rewritten 2026-11-01 to match the live database. Zane and Austin review it in the docs-sync PR (SH-01)
 - **Date:** 2026-11-01
 - **Owner:** Sanket
+- **Updated:** 2026-12-02 for DATA-12 (new profile and listing columns; see the tables and the owner-only note)
 - **Related tasks:** DATA-01 through DATA-13, AUTH-03, SELL-01, FEED-06, MSG-02, SEC-04, TEST-01
 
 ## Context
@@ -31,6 +32,9 @@ The SQL that created everything is in `supabase/*.sql`: `listings.sql`, `guest_b
 | `photo_url` | `text` null | One photo (multi-photo is DATA-13) |
 | `status` | `text` default `available` | check: `available`, `sold` |
 | `created_at` | `timestamptz` default `now()` | |
+| `retail_price` | `numeric(10,2)` null | ≥ 0. What it cost new, for "% off retail" (DATA-12) |
+| `available_from` | `date` null | When pickup can start (DATA-12) |
+| `gone_by` | `date` null | When the listing expires (SELL-05). Check: `gone_by >= available_from` when both are set (DATA-12) |
 
 Indexes: `(status, created_at desc)` for the feed, and `(seller_id)` for profile pages.
 
@@ -45,6 +49,12 @@ Indexes: `(status, created_at desc)` for the feed, and `(seller_id)` for profile
 | `avatar_url` | `text` null | Public URL plus `?v=` cache-buster |
 | `campus` | `text` null | Same check as `listings.campus` |
 | `created_at` | `timestamptz` | |
+| `move_out_date` | `date` null | Drives "moving out soon" (SET-02). "Not in the past" is checked in the form only, because a check using today's date would break old rows (DATA-12) |
+| `venmo_handle` | `text` null | Check `^@?[A-Za-z0-9_-]{1,30}$`. Saved without the `@` (SET-03, DATA-12) |
+| `zelle_contact` | `text` null | 1–100 characters (SET-03, DATA-12) |
+| `payment_link_url` | `text` null | Must match `^https://` with no spaces, ≤ 500 characters. Never a card number or API key (SET-03, DATA-12) |
+| `notify_new_messages` | `boolean` not null, default `true` | Email preference (SET-04, read by MAIL-08) (DATA-12) |
+| `notify_reminders` | `boolean` not null, default `true` | Email preference (SET-04, read by MAIL-06) (DATA-12) |
 
 The trigger `on_auth_user_created` → `public.handle_new_user()` (security definer, `search_path = ''`) inserts the profile from sign-up metadata (`first_name`, `last_name`, `campus`). An unknown campus is saved as null instead of failing the sign-up.
 
@@ -59,9 +69,11 @@ The trigger `on_auth_user_created` → `public.handle_new_user()` (security defi
 
 | Table | Guests (`anon`) | Signed-in users | Owner |
 |---|---|---|---|
-| `listings` | Read every row, **only** the columns `id, seller_id, title, description, price, category, condition, campus, meetup_location, payment_methods, photo_url, status, created_at` (column grants) | Read everything, including `seller_email` | Insert as yourself (`seller_id` and `seller_email` must match the JWT); update and delete your own rows |
-| `profiles` | Read `id`, `first_name` only | Read everything | Update your own row, only `first_name, last_name, bio, avatar_url, campus` |
+| `listings` | Read every row, **only** the columns `id, seller_id, title, description, price, retail_price, category, condition, campus, meetup_location, payment_methods, photo_url, status, available_from, gone_by, created_at` (column grants) | Read everything, including `seller_email` | Insert as yourself (`seller_id` and `seller_email` must match the JWT); update and delete your own rows |
+| `profiles` | Read `id`, `first_name` only | Read everything, including payment handles, `move_out_date`, and the notification flags (see the note below) | Update your own row, only `first_name, last_name, bio, avatar_url, campus, move_out_date, venmo_handle, zelle_contact, payment_link_url, notify_new_messages, notify_reminders` |
 | storage | Public URLs | — | Your own folder only |
+
+**Owner-only columns aren't possible with column grants.** Grants are per role, and every signed-in student is the same role (`authenticated`), so a column grant can't say "only the owner may read this". DATA-12 therefore leaves `move_out_date` and the two notification flags readable by signed-in users: the move-out date has to be public to them for the badge anyway, and the two flags aren't sensitive. If they need to be private, move them to an owner-only `profile_settings` table (`id = auth.uid()` RLS).
 
 `auth.uid()` is wrapped as `(select auth.uid())` in every policy, so Postgres evaluates it once per query.
 
@@ -74,7 +86,7 @@ The trigger `on_auth_user_created` → `public.handle_new_user()` (security defi
 
 ## Still planned (not built)
 
-- **DATA-12:** `retail_price`, `available_from` / `gone_by` on listings; `move_out_date`, payment handles, and notification preferences on profiles. Add these only if the team still wants them.
+- ~~**DATA-12**~~: added in `20261202120000_data_12_profile_columns.sql` (tables above), with pgTAP tests in `supabase/tests/data_12_profile_columns.test.sql`. Waiting for Sanket to apply it after DATA-02.
 - **DATA-13:** a `listing_images` table for multiple photos.
 - **MSG-02:** `conversations` and `messages`, with RLS so only the two participants can read them (design in ADR-0011).
 - **SEC-07:** `reports` (insert-only for signed-in users; read by the service role).

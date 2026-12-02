@@ -223,7 +223,7 @@ Copy this block into your own log and tick it off there.
 - [x] **DATA-09** (#6) Campuses: required `listings.campus` and optional `profiles.campus`, checked against the 14 NEU campuses. Guests can see a listing's campus but not a profile's
 - [x] **DATA-10** (#6) Guest browsing: the `anon` role gets column-level `select` on `listings` (no `seller_email`) and on `profiles` (`id`, `first_name`)
 - [x] **DATA-11** (#6) Security-advisor fixes: pinned `search_path` on `restrict_to_northeastern`, revoked API access to `rls_auto_enable`, blocked sign-ups with no email
-- [ ] **DATA-12** Plan-era columns that aren't built yet. Add them only if the team still wants them: `retail_price`, `available_from` / `gone_by` (listings), `move_out_date`, `venmo_handle`, `zelle_contact`, `payment_link_url`, notification preferences (profiles). These unblock SET-02/03/04, SELL-05, and MAIL-06
+- [ ] 🚧 (data-12-profile-and-listing-columns) **DATA-12** Plan-era columns that aren't built yet. Add them only if the team still wants them: `retail_price`, `available_from` / `gone_by` (listings), `move_out_date`, `venmo_handle`, `zelle_contact`, `payment_link_url`, notification preferences (profiles). These unblock SET-02/03/04, SELL-05, and MAIL-06
 - [ ] **DATA-13** Multiple photos per listing (`listing_images` table with a `position` order). Pairs with SELL-06
 
 **Security fixes from the audit of #6** (Zane reviews them under SEC-04; each one needs a pgTAP test, see testing.md)
