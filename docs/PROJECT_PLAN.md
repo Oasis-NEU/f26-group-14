@@ -177,14 +177,14 @@ Copy this block into your own log and tick it off there.
 - [x] **AUTH-05** (#6) `<RequireAuth>` guards `/sell`, `/settings`, `/profile/:id`, and `/listing/:id/edit`, and sends users back to where they were after signing in
 - [x] **AUTH-06** (#27) Sign out (the Settings button, SH-07) goes to `/`, and an expired session lands on `/signin` with "Please sign in to continue." *A race that still sent the user to `/signin` after clicking Sign out was fixed in the follow-up PR (auth-06-fix-sign-out-race).*
 - [x] **AUTH-07** (#6) Change password in Settings requires the current password
-- [ ] **AUTH-08** Turn on "Prevent use of leaked passwords" in Supabase Auth, if the plan allows it (the last open security-advisor warning)
+- [x] **AUTH-08** ~~Turn on "Prevent use of leaked passwords" in Supabase Auth, if the plan allows it (the last open security-advisor warning)~~ **Won't do (2026-12-02):** it needs Supabase Pro, and we're on Free. Recorded as an accepted risk in ADR-0005. As a partial mitigation, passwords now need 8+ characters with a letter and a digit (#36). Revisit if the project moves to Pro.
 
 **Settings page (`/settings`)**
 - [x] **SET-01** (#6) Profile: first and last name, avatar upload (`avatars` bucket, shrunk to 400px), bio, campus. *(Residence hall and grad year were dropped; see DATA-12.)* Backfill tests for SET-01 and AUTH-07 added (#23). **Still to do:** restyle onto TPL-04
 - [ ] **SET-02** Move-out date. It drives the "moving out soon" urgency badges (needs DATA-12)
 - [ ] **SET-03** Payment handles: Venmo, Zelle, payment link (shown on your listings). **Never ask for card numbers or API keys** (needs DATA-12)
 - [ ] **SET-04** Notification preferences (new-message emails, reminders). Zane's emails read these (needs DATA-12)
-- [ ] 🚧 (set-05-delete-account) **SET-05** Account: delete account. *(Sign out is in the nav)*
+- [x] **SET-05** (#25) Account: delete account, through the `delete-account` Edge Function (ADR-0012), with the password re-checked on the server. *Deployed 2026-12-02 and verified end to end on the live site with a throwaway account. Sign out is on Settings (#27, #31).*
 
 **Home page (`/`)**
 - [ ] **HOME-01** Signed-out landing, copied from TPL-01
