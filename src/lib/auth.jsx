@@ -3,7 +3,12 @@ import { supabase } from './supabase'
 
 // AUTH-04: one place in the app that knows who is signed in.
 //
-// <AuthProvider> wraps the app once (in main.jsx). It asks Supabase for the
+// Status: foundation only. Nothing uses this yet: App.jsx still keeps its own
+// session. A follow-up (after PRs #10 and #13 merge) wraps <App /> in main.jsx,
+// deletes App.jsx's session effect in the same change (so there's only ever one
+// subscription and one source of truth), and switches pages to useSession().
+//
+// <AuthProvider> will wrap the app once (in main.jsx). It asks Supabase for the
 // current session when the app starts, then listens for sign-in / sign-out
 // changes so the session stays current.
 //
@@ -66,7 +71,7 @@ export function AuthProvider({ children }) {
 export function useSession() {
   const value = useContext(AuthContext)
   if (value === null) {
-    throw new Error('useSession() must be used inside <AuthProvider>. Wrap the app in <AuthProvider> in src/main.jsx.')
+    throw new Error('useSession() must be used inside <AuthProvider>. Wrap the component (or the whole app, in src/main.jsx) in <AuthProvider>.')
   }
   return value
 }
