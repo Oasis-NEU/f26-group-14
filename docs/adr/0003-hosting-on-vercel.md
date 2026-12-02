@@ -29,7 +29,7 @@ Fill in the URLs once OPS-01 is done, then set the status to Accepted.
   - a deploy built without them is a blank page, because `src/lib/supabase.js` throws;
   - changing one needs a redeploy;
   - anything in a `VITE_` variable is public. The service-role key and the Resend key never go here; they live in Supabase Edge Function secrets (ADR-0002).
-- **SPA rewrite (OPS-03):** `vercel.json` sends every path to `/index.html`. Vercel serves real files (JS, CSS, images) first and only rewrites paths that don't match a file, so `/feed` loads the app and React Router draws the page.
+- **SPA rewrite (OPS-03):** `vercel.json` sends every path except `/assets/…` to `/index.html`. Vercel serves real files (JS, CSS, images) first and only rewrites paths that don't match a file, so `/feed` loads the app and React Router draws the page. `/assets/` is left out so a missing built file (for example, an old JS chunk after a deploy) is a real 404, not `index.html` served as JavaScript.
 - **Supabase Auth URLs:** under Authentication → URL Configuration, set the Site URL to the production URL and add the production and preview URL patterns (`https://<project>.vercel.app/**` and the preview pattern copied from a real preview URL) to Redirect URLs. Keep `http://localhost:5173/**`.
 - **Production URL:** _TBD (`<project>.vercel.app`, then `huskyexchange.app` in OPS-07)_
 - **Rollback:** Vercel keeps every deploy. Deployments → pick the last good one → "Promote to Production" switches back instantly without a rebuild.
