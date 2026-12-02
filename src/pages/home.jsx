@@ -10,6 +10,7 @@ import GlassCard from '../components/ui/GlassCard'
 import Button from '../components/ui/Button'
 import UserPill from '../components/ui/UserPill'
 import ItemCard from '../components/ui/ItemCard'
+import DemoOnboarding from '../components/auth/DemoOnboarding'
 import { useSession } from '../lib/auth'
 
 
@@ -25,7 +26,11 @@ const LISTING_COLUMNS = 'id, title, price, photo_url, status, campus, meetup_loc
 export default function Home() {
   // Who is signed in (null for a guest), from <AuthProvider> (AUTH-04).
   const { session } = useSession()
-  if (!session) return <GuestLanding />
+  if (!session) {
+    // `npm run demo` (scripts/demo.js) sets VITE_DEMO_MODE, so guests get a welcome plus a
+    // sign-in form for the fake demo server. Real builds never set it.
+    return import.meta.env.VITE_DEMO_MODE === 'true' ? <DemoOnboarding /> : <GuestLanding />
+  }
   return <MemberHotDeals session={session} />
 }
 
