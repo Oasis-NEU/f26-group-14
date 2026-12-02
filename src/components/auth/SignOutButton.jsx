@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { markSigningOut, clearSigningOut } from '../../lib/signOutIntent'
 import Button from '../ui/Button'
 
 // Signs the user out, then sends them to Home (/) (AUTH-06). App.jsx hears the sign-out through
@@ -13,14 +14,19 @@ export default function SignOutButton() {
   async function handleSignOut() {
     setSigningOut(true)
     setError('')
+    // Tell RequireAuth this sign-out is on purpose, so it sends us Home too, not to /signin.
+    // (signOut() clears the session before it returns, which makes the guard redirect early.)
+    markSigningOut()
     const { error: signOutError } = await supabase.auth.signOut()
     if (signOutError) {
+      clearSigningOut()
       setError(signOutError.message)
       setSigningOut(false)
       return
     }
     // Home is public, so a signed-out user can keep browsing instead of staring at a login form.
     navigate('/')
+    clearSigningOut()
   }
 
   return (
