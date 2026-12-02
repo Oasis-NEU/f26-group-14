@@ -40,6 +40,34 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Decisions:** none. The move-out date is checked against today only in the form, not in the database (a "today" check would break old rows).
 - **Next / blocked on:** stacked on `data-12-profile-and-listing-columns`. **Don't merge or deploy before Sanket applies DATA-12**, or the Settings page fails to load (it selects the new columns). Then Austin checks it against TPL-04 and swaps in the shared Toast (DS-04).
 
+### 2026-12-02 (evening) — Unblocked: Vitest, sign-out, delete account, photo cleanup; fixed the sign-out race (AUTH-06, SET-05, OPS-04, OPS-09)
+
+- **Did** (with team permission to work on blockers):
+  - Merged Sanket's **#12** (Vitest + SignOutButton) after verifying it on current `main` (54/54).
+  - **AUTH-06:** #22 was auto-closed when its base branch was deleted, so I rebased it onto `main` as **#27** and merged it.
+  - **#28:** CI now runs `npm test`.
+  - **SET-05 (#25):** merged and **deployed** with `supabase functions deploy delete-account`. The real `deno test` passes 20/20.
+  - Fixed Sanket's **#14** conflicts by merging `main` into his branch (no force-push), then merged it (86/86).
+  - **#31** fixed a race: after Sign out, `RequireAuth`'s redirect to `/signin` could win over `navigate('/')`. A `signOutIntent` flag makes both go Home. Added a regression test that failed first.
+  - **#32:** a manual "Run workflow" deploy button; `supabase/.temp/` gitignored; ESLint ignores `.vercel` and `.claude`; Vitest excludes `.claude/**` and `supabase/functions/**`.
+  - Opened **#29** (DATA-12 columns, grants and RLS, 41 pgTAP checks) for Sanket, and **#30** (SET-02/03/04 Settings fields) as a draft that must wait until #29 is applied live.
+- **Files:** `src/lib/signOutIntent.js`, `RequireAuth.jsx`, `SignOutButton.jsx`, `SignOutFlow.test.jsx`, `deploy.yml`, `.gitignore`, `eslint.config.js`, `vite.config.js`, `docs/PROJECT_PLAN.md` (AUTH-06 ticked)
+- **Verified:**
+  - CI passed on GitHub for #31 and #32 once Actions recovered. #27, #28, #25 and #14 were merged on local runs of the CI commands during the outage, with a comment on each PR.
+  - The function from outside: no login gives 401, a fake JWT 401, CORS preflight 200.
+  - The live bundle has Sign out, the sign-in notice and Delete account, and `service_role` appears 0 times.
+  - The production deploy of `42c18e5` succeeded.
+  - **Not yet done:** the end-to-end account delete with a throwaway user.
+- **Mistakes and fixes:**
+  - Twice, a worktree I'd created vanished and commands ran in the main folder. It was clean both times, and it was restored to `main` each time. Commands now use `cd … || exit 1` and check the branch first.
+  - The Vercel CLI added `.env*` to `.gitignore` twice; both times it was reverted.
+- **Decisions:** none new. The SET-05 deploy went ahead with team permission, before Zane's review; his questions stay open on #25.
+- **Next / blocked on:**
+  - **Sanket:** DATA-02 `migration repair` (include `20261115180000`), then apply #29. After that #30 can merge.
+  - **Austin:** open DS-03. It conflicts with `main` in `ListingForm.jsx` since #14, and its sign-out ordering needs a fix.
+  - **Zane + Austin:** #10.
+  - **Me:** the delete end-to-end test, OPS-08, AUTH-08, OPS-07.
+
 ### 2026-12-02 — Live on Vercel; self-reviewed and merged 9 PRs (OPS-01, OPS-02, OPS-03, OPS-04, OPS-09, SEC-08, AUTH-01, AUTH-04, TEST-01)
 
 - **Did:**

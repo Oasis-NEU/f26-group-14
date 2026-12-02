@@ -19,6 +19,8 @@ dist-ssr
 !.env.example
 # Created by `vercel link`
 .vercel
+# Created by the Supabase CLI (`supabase link` / `functions deploy`): local project info
+supabase/.temp/
 # Claude Code worktrees: full repo copies (with node_modules and a link to .env)
 .claude/worktrees/
 
