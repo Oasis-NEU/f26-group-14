@@ -1,0 +1,166 @@
+// SET-05: the logic of the delete-account Edge Function.
+//
+// This file has NO imports on purpose. The real Supabase clients are created in index.ts and
+// passed in as `deps`, so delete_test.ts can pass in fakes instead and test every step without
+// a real database.
+//
+// Order of steps (each one only runs if the one before it worked):
+//   1. Only POST is allowed (OPTIONS is answered for the browser's CORS check).
+//   2. Find out WHO is calling, from their login token (JWT). Never from the request body.
+//   3. Delete that user's files in the `avatars` and `listing-photos` storage buckets.
+//      Files live in a folder named after the user id, e.g. listing-photos/<uid>/desk.jpg.
+//   4. Delete the user from Supabase Auth. Their `profiles` row and all their `listings` rows
+//      are removed by the database itself, because both tables use `on delete cascade`
+//      (see supabase/migrations/20261031021300_listings.sql and 20261031140700_profiles.sql).
+//
+// Storage goes BEFORE the user, because Supabase refuses to delete a user who still owns
+// Storage files. If any step fails we stop and return 500, and the user can simply try again:
+// every step is safe to repeat.
+
+export const BUCKETS = ['avatars', 'listing-photos']
+const PAGE_SIZE = 100
+
+// Lets the browser call this function from our website. The login token travels in the
+// Authorization header (not a cookie), so another site can't use it on the user's behalf.
+export const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
+// Supabase user ids are UUIDs. We check the shape before using one as a folder name, so a
+// strange value can never turn into a path like "" (the whole bucket) or "../".
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// ---------- The small slices of the Supabase clients that we use ----------
+// (Plain TypeScript types, so the fakes in the test only need these methods.)
+
+type Result<T> = Promise<{ data: T | null; error: { message: string } | null }>
+type StorageItem = { name: string; id: string | null }
+
+export type BucketApi = {
+  list(folder: string, options: { limit: number; offset: number }): Result<StorageItem[]>
+  remove(paths: string[]): Result<unknown>
+}
+
+export type AdminClient = {
+  storage: { from(bucket: string): BucketApi }
+  auth: { admin: { deleteUser(id: string): Result<unknown> } }
+}
+
+export type UserClient = {
+  auth: { getUser(jwt: string): Result<{ user: { id: string } | null }> }
+}
+
+export type Deps = {
+  // Makes a client that acts AS the caller (anon key + their Authorization header).
+  createUserClient(authHeader: string): UserClient
+  // A client with the service-role key. It can do anything, so it is only used after we know
+  // exactly who the caller is, and only on that caller's own data.
+  admin: AdminClient
+}
+
+// ---------- The request handler ----------
+
+export async function handleRequest(req: Request, deps: Deps): Promise<Response> {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders })
+  }
+  if (req.method !== 'POST') {
+    return json(405, { error: 'Method not allowed. Use POST.' }, { Allow: 'POST, OPTIONS' })
+  }
+
+  // Step 2: who is calling? The header looks like "Bearer eyJhbGciOi...".
+  const authHeader = req.headers.get('Authorization') ?? ''
+  const jwt = authHeader.match(/^Bearer\s+(\S+)$/i)?.[1]
+  if (!jwt) {
+    return json(401, { error: 'You need to be signed in to delete your account.' })
+  }
+
+  let userId: string
+  try {
+    // getUser asks Supabase Auth to check the token. A fake, expired, or signed-out token fails here.
+    const { data, error } = await deps.createUserClient(authHeader).auth.getUser(jwt)
+    const id = data?.user?.id
+    if (error || !id || !UUID.test(id)) {
+      return json(401, { error: 'Your session is invalid or expired. Please sign in again.' })
+    }
+    userId = id
+  } catch (err) {
+    logError('checking the login token', err)
+    return serverError()
+  }
+
+  // We never read the request body. Even if it says { userId: "someone-else" },
+  // the only account this function will ever delete is `userId` from the token.
+
+  try {
+    await deleteAccountData(deps.admin, userId)
+  } catch (err) {
+    logError(`deleting user ${userId}`, err)
+    return serverError()
+  }
+
+  return json(200, { deleted: true })
+}
+
+// Steps 3 and 4. Exported so it could be reused, but always called with the id from the token.
+export async function deleteAccountData(admin: AdminClient, userId: string): Promise<void> {
+  if (!UUID.test(userId)) throw new Error('refusing to delete: user id is not a UUID')
+
+  for (const bucket of BUCKETS) {
+    const paths = await listAllFiles(admin.storage.from(bucket), userId)
+
+    // Extra safety: every path must be inside this user's own folder.
+    const outside = paths.filter((path) => !path.startsWith(`${userId}/`))
+    if (outside.length > 0) throw new Error(`refusing to delete files outside ${bucket}/${userId}/`)
+
+    for (let i = 0; i < paths.length; i += PAGE_SIZE) {
+      const { error } = await admin.storage.from(bucket).remove(paths.slice(i, i + PAGE_SIZE))
+      if (error) throw new Error(`removing files from ${bucket}: ${error.message}`)
+    }
+  }
+
+  // Removes the login. The database then removes their profile and listings (on delete cascade).
+  const { error } = await admin.auth.admin.deleteUser(userId)
+  if (error) throw new Error(`deleteUser: ${error.message}`)
+}
+
+// Storage's list() returns one folder level, at most `limit` items at a time.
+// Items with id === null are sub-folders, so we look inside those too.
+// We collect every path first and delete afterwards, so deleting can't shift the pages we read.
+async function listAllFiles(bucket: BucketApi, folder: string): Promise<string[]> {
+  const files: string[] = []
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    const { data, error } = await bucket.list(folder, { limit: PAGE_SIZE, offset })
+    if (error) throw new Error(`listing ${folder}: ${error.message}`)
+    const items = data ?? []
+
+    for (const item of items) {
+      const path = `${folder}/${item.name}`
+      if (item.id === null) files.push(...(await listAllFiles(bucket, path)))
+      else files.push(path)
+    }
+    if (items.length < PAGE_SIZE) return files
+  }
+}
+
+// ---------- Small helpers ----------
+
+function json(status: number, body: unknown, extraHeaders: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json', ...extraHeaders },
+  })
+}
+
+// The user sees a plain message. The details go to the function logs (Supabase dashboard).
+function serverError(): Response {
+  return json(500, { error: 'Could not delete your account. Please try again later.' })
+}
+
+// Logs what went wrong WITHOUT the request headers, so the login token never ends up in logs.
+function logError(step: string, err: unknown) {
+  const message = err instanceof Error ? err.message : String(err)
+  console.error(`delete-account: failed while ${step}: ${message}`)
+}
