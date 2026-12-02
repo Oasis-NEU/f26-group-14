@@ -196,6 +196,7 @@ Copy this block into your own log and tick it off there.
 - [ ] **OPS-03** Create `vercel.json` with the SPA rewrite so deep links like `/feed` and `/listing/7` don't 404 (Zane adds headers to it in SEC-02)
 - [ ] **OPS-04** GitHub Action that runs `npm ci`, `npm run lint`, and `npm run build` on every PR (add `npm test` once OPS-05 lands)
 - [ ] **OPS-08** Protect `main` on GitHub: require a PR, 1 approval, and green CI; no direct pushes ([branches-and-prs.md](workflow/branches-and-prs.md))
+- [ ] 🚧 (ops-09-gitignore-env) **OPS-09** Ignore every env-style file (`*.env`, `.env.*`, keeping `.env.example`) and `.vercel`, and stop tracking the empty `supabase.env` committed in 821fcef, so a key pasted into it can't reach the public repo
 - [ ] **OPS-07** Production deploy on a custom domain (for example, `huskyexchange.app`, the domain used for email). Add the production URL to Supabase Auth's allowed redirect URLs
 - [ ] **SEC-08** *(from Austin)* (partial) The listing page already shows safety tips. **Still to do:** a Terms and fraud-prevention page: in-person payment only, meet in public campus spots, never prepay, common scams
 

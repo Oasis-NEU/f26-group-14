@@ -12,6 +12,14 @@ dist
 dist-ssr
 *.local
 
+# Env files hold keys: never commit them (any name ending in .env, or .env.something).
+# Keep an example file committable if we ever add one.
+*.env
+.env.*
+!.env.example
+# Created by `vercel link`
+.vercel
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
