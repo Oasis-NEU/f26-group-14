@@ -7,10 +7,13 @@
 //
 // No real Supabase is used. We pass in fake clients that remember what they were asked to do.
 import { assertEquals } from 'jsr:@std/assert@1'
-import { handleRequest } from './handler.ts'
+import { handleRequest, MAX_DEPTH, MAX_FILES } from './handler.ts'
 
 const ALICE = '11111111-1111-4111-8111-111111111111'
+const ALICE_EMAIL = 'alice@northeastern.edu'
 const BOB = '22222222-2222-4222-8222-222222222222'
+// Alice's real password in these tests. Any other password counts as wrong.
+const GOOD_PASSWORD = 'correct horse battery'
 
 // ---------- Fakes ----------
 
@@ -50,6 +53,8 @@ type FakeOptions = {
   caller?: string | null
   buckets?: Record<string, string[]>
   deleteUserError?: { message: string } | null
+  // Makes verifyPassword throw, like a network error talking to Supabase Auth.
+  verifyPasswordThrows?: boolean
 }
 
 function makeDeps(options: FakeOptions = {}) {
@@ -61,6 +66,8 @@ function makeDeps(options: FakeOptions = {}) {
   const deletedUsers: string[] = []
   const getUserCalls: string[] = []
   const userClientHeaders: string[] = []
+  // Every (email, password) pair the function asked us to check.
+  const verifyCalls: Array<[string, string]> = []
 
   const deps = {
     createUserClient(authHeader: string) {
@@ -72,10 +79,15 @@ function makeDeps(options: FakeOptions = {}) {
             if (caller === null) {
               return Promise.resolve({ data: { user: null }, error: { message: 'invalid JWT' } })
             }
-            return Promise.resolve({ data: { user: { id: caller } }, error: null })
+            return Promise.resolve({ data: { user: { id: caller, email: ALICE_EMAIL } }, error: null })
           },
         },
       }
+    },
+    verifyPassword(email: string, password: string) {
+      verifyCalls.push([email, password])
+      if (options.verifyPasswordThrows) return Promise.reject(new Error('auth is down'))
+      return Promise.resolve(email === ALICE_EMAIL && password === GOOD_PASSWORD)
     },
     admin: {
       storage: {
@@ -95,15 +107,33 @@ function makeDeps(options: FakeOptions = {}) {
       },
     },
   }
-  return { deps, buckets, deletedUsers, getUserCalls, userClientHeaders }
+  return { deps, buckets, deletedUsers, getUserCalls, userClientHeaders, verifyCalls }
 }
 
-function post(headers: Record<string, string> = { Authorization: 'Bearer good-token' }, body?: unknown) {
+// A POST like the browser sends: the login token in the header, the password in the body.
+// Pass `null` as the body to send no body at all, or a string to send it as-is (not JSON).
+function post(
+  headers: Record<string, string> = { Authorization: 'Bearer good-token' },
+  body: unknown = { password: GOOD_PASSWORD },
+) {
   return new Request('http://localhost/delete-account', {
     method: 'POST',
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === null ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
   })
+}
+
+// Runs `fn` while recording everything written with console.error, then puts console.error back.
+async function captureErrors(fn: () => Promise<unknown>): Promise<string[]> {
+  const lines: string[] = []
+  const original = console.error
+  console.error = (...args: unknown[]) => { lines.push(args.map(String).join(' ')) }
+  try {
+    await fn()
+  } finally {
+    console.error = original
+  }
+  return lines
 }
 
 // ---------- Tests ----------
@@ -177,7 +207,7 @@ Deno.test('calls deleteUser with the caller id, even if the body names someone e
   const { deps, deletedUsers, buckets } = makeDeps({
     buckets: { 'avatars': [`${BOB}/avatar`] },
   })
-  const res = await handleRequest(post(undefined, { userId: BOB, user_id: BOB }), deps)
+  const res = await handleRequest(post(undefined, { password: GOOD_PASSWORD, userId: BOB, user_id: BOB }), deps)
 
   assertEquals(res.status, 200)
   assertEquals(await res.json(), { deleted: true })
@@ -220,4 +250,78 @@ Deno.test('a deleteUser error returns a generic 500', async () => {
 
   assertEquals(res.status, 500)
   assertEquals((await res.json()).error, 'Could not delete your account. Please try again later.')
+})
+
+// ---------- Re-authentication: the current password is checked on the server ----------
+
+Deno.test('a missing password gets 400 and deletes nothing', async () => {
+  const { deps, deletedUsers, buckets, verifyCalls } = makeDeps({ buckets: { 'avatars': [`${ALICE}/avatar`] } })
+  const res = await handleRequest(post(undefined, {}), deps)
+
+  assertEquals(res.status, 400)
+  assertEquals((await res.json()).error, 'Please enter your current password.')
+  assertEquals(verifyCalls, [])
+  assertEquals(deletedUsers, [])
+  assertEquals(buckets['avatars'].removeCalls, [])
+})
+
+Deno.test('no body, a non-JSON body, an empty or non-string password all get 400', async () => {
+  for (const body of [null, 'not json', { password: '' }, { password: 12345678 }, { password: null }]) {
+    const { deps, deletedUsers, verifyCalls } = makeDeps()
+    const res = await handleRequest(post(undefined, body), deps)
+
+    assertEquals(res.status, 400)
+    assertEquals(verifyCalls, [])
+    assertEquals(deletedUsers, [])
+  }
+})
+
+Deno.test('a wrong password gets 403 and deletes nothing', async () => {
+  const { deps, deletedUsers, buckets } = makeDeps({
+    buckets: { 'avatars': [`${ALICE}/avatar`], 'listing-photos': [`${ALICE}/desk.jpg`] },
+  })
+  const res = await handleRequest(post(undefined, { password: 'wrong password' }), deps)
+
+  assertEquals(res.status, 403)
+  assertEquals(await res.json(), { error: 'Password is incorrect.' })
+  assertEquals(deletedUsers, [])
+  assertEquals(buckets['avatars'].removeCalls, [])
+  assertEquals(buckets['listing-photos'].removeCalls, [])
+  assertEquals(buckets['avatars'].files.size, 1)
+})
+
+Deno.test("the password is checked against the TOKEN's email, then the account is deleted", async () => {
+  const { deps, deletedUsers, verifyCalls } = makeDeps()
+  // Even if the body names another email, only the email from the verified token is used.
+  const res = await handleRequest(post(undefined, { password: GOOD_PASSWORD, email: 'bob@northeastern.edu' }), deps)
+
+  assertEquals(res.status, 200)
+  assertEquals(verifyCalls, [[ALICE_EMAIL, GOOD_PASSWORD]])
+  assertEquals(deletedUsers, [ALICE])
+})
+
+Deno.test('an invalid token gets 401 before the password is even checked', async () => {
+  const { deps, verifyCalls } = makeDeps({ caller: null })
+  const res = await handleRequest(post(), deps)
+
+  assertEquals(res.status, 401)
+  assertEquals(verifyCalls, [])
+})
+
+Deno.test('if checking the password fails (not wrong, just broken) it returns 500 and deletes nothing', async () => {
+  const { deps, deletedUsers } = makeDeps({ verifyPasswordThrows: true })
+  const res = await handleRequest(post(), deps)
+
+  assertEquals(res.status, 500)
+  assertEquals(deletedUsers, [])
+})
+
+Deno.test('the password never appears in the logs', async () => {
+  // Make every step after the password check fail, so the function logs as much as it can.
+  const { deps } = makeDeps({ deleteUserError: { message: 'database error' } })
+  const lines = await captureErrors(() => handleRequest(post(), deps))
+  const lines2 = await captureErrors(() => handleRequest(post(), makeDeps({ verifyPasswordThrows: true }).deps))
+
+  assertEquals(lines.length > 0 && lines2.length > 0, true)
+  assertEquals([...lines, ...lines2].some((line) => line.includes(GOOD_PASSWORD)), false)
 })

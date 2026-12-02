@@ -7,6 +7,9 @@
 // Order of steps (each one only runs if the one before it worked):
 //   1. Only POST is allowed (OPTIONS is answered for the browser's CORS check).
 //   2. Find out WHO is calling, from their login token (JWT). Never from the request body.
+//   2b. Re-authentication: the body must hold the user's CURRENT password, and we check it on
+//      the server. A stolen or left-open session alone is not enough to delete an account.
+//      The body is used ONLY for the password; the user id and email still come from the token.
 //   3. Delete that user's files in the `avatars` and `listing-photos` storage buckets.
 //      Files live in a folder named after the user id, e.g. listing-photos/<uid>/desk.jpg.
 //   4. Delete the user from Supabase Auth. Their `profiles` row and all their `listings` rows
@@ -49,12 +52,16 @@ export type AdminClient = {
 }
 
 export type UserClient = {
-  auth: { getUser(jwt: string): Result<{ user: { id: string } | null }> }
+  auth: { getUser(jwt: string): Result<{ user: { id: string; email?: string } | null }> }
 }
 
 export type Deps = {
   // Makes a client that acts AS the caller (anon key + their Authorization header).
   createUserClient(authHeader: string): UserClient
+  // Checks a password for an email. Resolves true if it's right, false if it's wrong, and
+  // throws if it couldn't check at all (for example, Supabase Auth is down). index.ts does this
+  // with a brand-new throwaway client, so it never touches the caller's own session.
+  verifyPassword(email: string, password: string): Promise<boolean>
   // A client with the service-role key. It can do anything, so it is only used after we know
   // exactly who the caller is, and only on that caller's own data.
   admin: AdminClient
@@ -78,21 +85,41 @@ export async function handleRequest(req: Request, deps: Deps): Promise<Response>
   }
 
   let userId: string
+  let email: string
   try {
     // getUser asks Supabase Auth to check the token. A fake, expired, or signed-out token fails here.
     const { data, error } = await deps.createUserClient(authHeader).auth.getUser(jwt)
     const id = data?.user?.id
-    if (error || !id || !UUID.test(id)) {
+    const tokenEmail = data?.user?.email
+    if (error || !id || !UUID.test(id) || !tokenEmail) {
       return json(401, { error: 'Your session is invalid or expired. Please sign in again.' })
     }
     userId = id
+    email = tokenEmail
   } catch (err) {
     logError('checking the login token', err)
     return serverError()
   }
 
-  // We never read the request body. Even if it says { userId: "someone-else" },
-  // the only account this function will ever delete is `userId` from the token.
+  // Step 2b: re-authentication. We read ONLY `password` from the body. Even if the body also
+  // says { userId: "someone-else" } or { email: "..." }, we ignore it: the account we check and
+  // delete is always the one from the token above.
+  const password = await readPassword(req)
+  if (password === null) {
+    return json(400, { error: 'Please enter your current password.' })
+  }
+
+  try {
+    const correct = await deps.verifyPassword(email, password)
+    if (!correct) {
+      // Nothing has been deleted yet, so the user can simply try again.
+      return json(403, { error: 'Password is incorrect.' })
+    }
+  } catch (err) {
+    // logError only logs err.message, never the password itself.
+    logError('checking the password', err)
+    return serverError()
+  }
 
   try {
     await deleteAccountData(deps.admin, userId)
@@ -146,6 +173,18 @@ async function listAllFiles(bucket: BucketApi, folder: string): Promise<string[]
 }
 
 // ---------- Small helpers ----------
+
+// Returns the `password` string from a JSON body like { "password": "..." }, or null if the body
+// is missing, isn't JSON, or has no non-empty string password. Never logs anything.
+async function readPassword(req: Request): Promise<string | null> {
+  try {
+    const body = await req.json()
+    const password = body?.password
+    return typeof password === 'string' && password !== '' ? password : null
+  } catch {
+    return null
+  }
+}
 
 function json(status: number, body: unknown, extraHeaders: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {

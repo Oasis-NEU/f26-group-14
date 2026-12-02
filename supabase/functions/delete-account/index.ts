@@ -1,6 +1,6 @@
 // SET-05: the delete-account Edge Function. It runs on Supabase's servers (Deno), not in the browser.
 // The browser calls it from src/lib/deleteAccount.js. All the logic is in handler.ts; this file
-// only creates the two real Supabase clients and starts the server.
+// only creates the real Supabase clients, the password checker, and starts the server.
 //
 // Deploy:  supabase functions deploy delete-account     (see README.md in this folder)
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -33,5 +33,23 @@ Deno.serve((req) =>
         global: { headers: { Authorization: authHeader } },
         auth: serverAuth,
       }),
+
+    // Re-authentication: is this the user's current password?
+    // We sign in on a FRESH, throwaway client (persistSession: false), so the caller's own
+    // session is never touched and nothing is saved anywhere. The password is never logged.
+    verifyPassword: async (email, password) => {
+      const checker = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: serverAuth })
+      const { error } = await checker.auth.signInWithPassword({ email, password })
+      if (error) {
+        // Wrong password: tell handler.ts "false". Anything else (rate limit, Auth down) is
+        // thrown, so handler.ts answers 500 instead of wrongly saying the password is wrong.
+        if (error.code === 'invalid_credentials') return false
+        throw new Error(`signInWithPassword: ${error.message}`)
+      }
+      // Signing in made a new session we don't need. scope: 'local' ends only THAT session
+      // (not the user's other devices). If this fails, the session just expires on its own.
+      await checker.auth.signOut({ scope: 'local' }).catch(() => {})
+      return true
+    },
   })
 )
