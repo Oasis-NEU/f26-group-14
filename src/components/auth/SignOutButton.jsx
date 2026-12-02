@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import Button from '../ui/Button'
 
-// Signs the user out, then sends them to /signin. App.jsx hears the sign-out through
+// Signs the user out, then sends them to Home (/) (AUTH-06). App.jsx hears the sign-out through
 // onAuthStateChange and clears the session, so the rest of the app updates on its own.
 export default function SignOutButton() {
   const navigate = useNavigate()
@@ -19,7 +19,8 @@ export default function SignOutButton() {
       setSigningOut(false)
       return
     }
-    navigate('/signin')
+    // Home is public, so a signed-out user can keep browsing instead of staring at a login form.
+    navigate('/')
   }
 
   return (

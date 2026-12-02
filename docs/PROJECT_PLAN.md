@@ -175,7 +175,7 @@ Copy this block into your own log and tick it off there.
 - [x] **AUTH-02** (#6) `/signin` (email and password), `/signup` (name, campus, email, password → code), `/reset-password` (email → code → new password). The shared code step is `src/components/auth/VerifyCodeForm.jsx`. **Still to do:** restyle onto TPL-04, plus tests (TEST-01)
 - [ ] **AUTH-04** (partial) The session lives in `App.jsx` and is passed to pages as a prop. **Still to do:** move it into an `AuthProvider` and a `useSession()` hook in `src/lib/auth.jsx`, subscribed to `onAuthStateChange`
 - [x] **AUTH-05** (#6) `<RequireAuth>` guards `/sell`, `/settings`, `/profile/:id`, and `/listing/:id/edit`, and sends users back to where they were after signing in
-- [ ] **AUTH-06** (partial) Sign out works (nav button). **Still to do:** go to `/` after signing out, and handle expired sessions gracefully
+- [ ] 🚧 (auth-06-sign-out-home) **AUTH-06** Sign out works (Settings button, SH-07). **Still to do:** go to `/` after signing out, and handle expired sessions gracefully
 - [x] **AUTH-07** (#6) Change password in Settings requires the current password
 - [ ] **AUTH-08** Turn on "Prevent use of leaked passwords" in Supabase Auth, if the plan allows it (the last open security-advisor warning)
 
