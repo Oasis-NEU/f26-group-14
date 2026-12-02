@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import Button from './Button'
 
 // A small "Are you sure?" pop-up (a modal dialog). Added for SET-05 (delete account) because
@@ -18,8 +19,11 @@ import Button from './Button'
 //   danger       - give the confirm button a red "this is destructive" look
 //
 // Accessibility: role="dialog" + aria-modal tell screen readers it's a pop-up. The heading
-// labels it. Focus moves to Cancel (the safe choice) when it opens, Tab stays inside it,
-// Escape cancels, and focus goes back to whatever opened it when it closes.
+// labels it. Focus moves to Cancel (the safe choice) when it opens, Tab and Shift+Tab always
+// stay inside it, Escape cancels, and focus goes back to whatever opened it when it closes.
+//
+// The dialog is drawn straight into <body> (a "portal"), and while it's open the rest of the
+// app (<div id="root">) is made `inert`: it can't be clicked, focused, or read by screen readers.
 export default function ConfirmDialog({
   open,
   title,
@@ -37,16 +41,39 @@ export default function ConfirmDialog({
   const dialogRef = useRef(null)
   const cancelRef = useRef(null)
 
-  // When it opens: remember what had focus, then focus Cancel.
-  // When it closes: put focus back where it was.
+  // When it opens: remember what had focus, make the page behind inert, then focus Cancel.
+  // When it closes: undo the inert, then put focus back where it was. (In that order, because
+  // an inert element can't take focus.)
   useEffect(() => {
     if (!open) return
     const opener = document.activeElement
+    // #root is where main.jsx draws the app. Tests may not have one, so we check first.
+    const root = document.getElementById('root')
+    const rootWasInert = root?.hasAttribute('inert') ?? false
+    if (root) root.setAttribute('inert', '')
     cancelRef.current?.focus()
     return () => {
+      if (root && !rootWasInert) root.removeAttribute('inert')
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
     }
   }, [open])
+
+  // Listen for keys on the whole document (not just the dialog), so Escape and Tab still work
+  // even when focus has slipped onto <body>, for example after a click on the dark backdrop.
+  // The listener is removed when the dialog closes or the component goes away.
+  useEffect(() => {
+    if (!open) return
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        if (!busy) onCancel()
+      } else if (event.key === 'Tab') {
+        keepTabInside(event, dialogRef.current)
+      }
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [open, busy, onCancel])
 
   // Disabling a focused button (while busy) drops focus to the page behind.
   // Pull it back onto the dialog so keyboard and screen reader users stay inside.
@@ -57,17 +84,8 @@ export default function ConfirmDialog({
 
   if (!open) return null
 
-  function handleKeyDown(event) {
-    if (event.key === 'Escape') {
-      event.stopPropagation()
-      if (!busy) onCancel()
-      return
-    }
-    if (event.key === 'Tab') keepTabInside(event, dialogRef.current)
-  }
-
-  return (
-    <div style={BACKDROP_STYLE} onKeyDown={handleKeyDown}>
+  return createPortal(
+    <div style={BACKDROP_STYLE}>
       <div
         ref={dialogRef}
         role="dialog"
@@ -91,24 +109,41 @@ export default function ConfirmDialog({
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
-// Tab from the last button wraps to the first, and Shift+Tab from the first wraps to the last,
-// so keyboard focus can't wander onto the page hidden behind the dialog.
+// Things inside the dialog that Tab can land on (disabled ones are skipped).
+const FOCUSABLE = [
+  'button:not(:disabled)',
+  'input:not(:disabled)',
+  'select:not(:disabled)',
+  'textarea:not(:disabled)',
+  '[href]',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ')
+
+// We ALWAYS handle Tab ourselves (preventDefault) and move focus by hand, so focus can never
+// wander onto the page behind the dialog:
+//   Tab       -> the next element, or back to the first one after the last
+//   Shift+Tab -> the previous element, or round to the last one before the first
+// If focus is somewhere else (the panel itself, or <body> after a backdrop click), Tab goes to
+// the first element and Shift+Tab to the last. If nothing is enabled (busy), focus stays on the panel.
 function keepTabInside(event, dialog) {
-  const focusable = dialog.querySelectorAll('button:not(:disabled), [href], input:not(:disabled), select, textarea')
-  if (focusable.length === 0) return
-  const first = focusable[0]
-  const last = focusable[focusable.length - 1]
-  if (event.shiftKey && document.activeElement === first) {
-    event.preventDefault()
-    last.focus()
-  } else if (!event.shiftKey && document.activeElement === last) {
-    event.preventDefault()
-    first.focus()
+  event.preventDefault()
+  if (!dialog) return
+  const focusable = [...dialog.querySelectorAll(FOCUSABLE)]
+  if (focusable.length === 0) {
+    dialog.focus()
+    return
   }
+  const index = focusable.indexOf(document.activeElement)
+  const last = focusable.length - 1
+  let next
+  if (event.shiftKey) next = index <= 0 ? last : index - 1
+  else next = index === -1 || index === last ? 0 : index + 1
+  focusable[next].focus()
 }
 
 // Inline styles (not App.css) so this new component doesn't touch the shared stylesheet.
