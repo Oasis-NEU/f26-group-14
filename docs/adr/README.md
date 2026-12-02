@@ -19,7 +19,7 @@ Write an ADR when you pick between real options: a library, a schema shape, wher
 |---|---|---|---|
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted | Team |
 | [0002](0002-react-vite-supabase-spa.md) | React + Vite SPA on Supabase, no custom server | Accepted | Team |
-| [0003](0003-hosting-on-vercel.md) | Host the frontend on Vercel | Proposed | Adel |
+| [0003](0003-hosting-on-vercel.md) | Host the frontend on Vercel | Accepted | Adel |
 | [0004](0004-security-headers.md) | Security headers at the host (Helmet-equivalent) | Proposed | Zane |
 | [0005](0005-auth-school-email-magic-link.md) | School-email-only sign-in: password plus a one-time code (revised to match what's built) | Accepted | Adel |
 | [0006](0006-data-model-and-rls.md) | Data model and row-level security (rewritten to match the live schema) | Proposed | Sanket |

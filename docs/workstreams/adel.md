@@ -8,12 +8,13 @@
 
 ## Current focus
 
-_Next up (2026-12-02):_
-- _Get the seven draft PRs reviewed and merged._
-- _Link Vercel (OPS-01/02), then protect `main` (OPS-08)._
-- _Finish AUTH-06 once #13 is on `main`._
-- _Finish the AUTH-04 migration once #10 and #13 merge._
-- _Build pages from Austin's templates (TPL-04 for sign-in and Settings, TPL-01 for Home)._
+_Next up (updated 2026-12-02, evening):_
+- _Supabase Auth → URL Configuration: add https://huskyexchange.vercel.app and the preview pattern; check that sign-in works on the live site._
+- _Loosen Vercel Deployment Protection so reviewers can open previews._
+- _OPS-08: tell the team, then protect `main` (require a PR, 1 approval, `lint-and-build`; **not** "Supabase Preview")._
+- _AUTH-08: check the Supabase plan; turn it on (Pro) or close it as won't-do (Free)._
+- _#12 (Sanket) → then #22 (AUTH-06). #25 (SET-05) → Zane's review → deploy `delete-account`._
+- _After #12: add `npm test` to CI. After #10, #13 and DS-03: finish wiring in AUTH-04, then HOME-02._
 
 ## Open questions / blockers
 
@@ -32,7 +33,34 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Next / blocked on:** ...
 ```
 
-### 2026-12-03 — Night 2: sign-out, delete account, and auth test backfill (AUTH-06, SET-05, TEST-01)
+### 2026-12-02 — Live on Vercel; self-reviewed and merged 9 PRs (OPS-01, OPS-02, OPS-03, OPS-04, OPS-09, SEC-08, AUTH-01, AUTH-04, TEST-01)
+
+- **Did:**
+  - Self-reviewed each PR (mergeable, no overlap with teammates' open branches, not security-sensitive), then squash-merged, in order, **#15 → #17 → #16 → #19 → #21 → #23 → #24 → #18 → #20**.
+  - Held **#25**: it edits `settings.jsx`, which DS-03 and #12 also change, and it needs Zane's security review. Held **#22**: it's stacked on Sanket's #12.
+  - Set up Vercel without the org-level GitHub app:
+    - `vercel link` (project `huskyexchange`), 4 `vercel env add` (URL and publishable key, for Production and Preview), and a 180-day token;
+    - 3 repo secrets (`VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`);
+    - deploys run from `.github/workflows/deploy.yml`.
+  - First production deploy: https://huskyexchange.vercel.app.
+  - This PR ticks the merged tasks and accepts ADR-0003.
+- **Files:** this PR only changes `docs/PROJECT_PLAN.md`, `docs/adr/0003-hosting-on-vercel.md`, `docs/adr/README.md` and this log.
+- **Verified:**
+  - After each merge, checked with `git log origin/main`.
+  - The Deploy and CI runs on `main` (`af0b0f6`) both succeeded.
+  - Live site: `/`, `/feed`, `/terms`, `/listing/7` and `/settings` return 200; `/assets/<missing>.js` returns 404; the Supabase URL is in the bundle; `service_role` appears 0 times.
+  - Fixed: the preview `VITE_SUPABASE_URL` had the key pasted into it, corrected and checked with `vercel env pull`.
+  - Reverted Vercel's auto-added `.env*` line in `.gitignore`, which would have overridden `!.env.example`.
+- **Debugging:** the Deploy workflow didn't run at first.
+  - Ruled out: missing secrets, the file not being on GitHub, Actions being disabled, and an invalid file (`actionlint`: 0 errors).
+  - Cause: a GitHub Actions outage (githubstatus.com: major outage; PR #20's merge ref was stale). It worked once Actions recovered.
+- **Decisions:** ADR-0003 accepted (deploys through GitHub Actions, not Vercel's GitHub app, because that app needs an Oasis-NEU org owner).
+- **Next / blocked on:**
+  - **Sign-out:** `main` still has none. Sanket's #12 (which includes #13) merges cleanly and has no reviewers; I'm asking him to merge it.
+  - **"Supabase Preview" fails on `main`** with "Remote migration versions not found in local migrations directory". It was already failing on `d053ca6`. This is Sanket's DATA-02 (`supabase migration repair`), not caused by these merges.
+  - **Austin's DS-03 ProfileMenu** navigates before `await signOut()`, with no error check. Flagged to him.
+
+### 2026-12-02 (night) — Night 2: sign-out, delete account, and auth test backfill (AUTH-06, SET-05, TEST-01)
 
 - **Did:** Four more draft PRs. Each one was built by a subagent in its own worktree, then reviewed and fixed by the main session.
   - **#22 `auth-06-sign-out-home`** (a **stacked PR**, base `ops-05-vitest`, because it changes Sanket's SignOutButton from #13): sign-out now goes to `/`. `/signin` shows "Please sign in to continue." when `RequireAuth` sent the user there, which also covers expired or revoked sessions (Supabase fires `onAuthStateChange` with a null session).
