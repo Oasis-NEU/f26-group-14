@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { signOutAndGoHome } from '../../lib/signOut'
+import { onProfileUpdate } from '../../lib/profileEvents'
 import ProfileIcon from './ProfileIcon'
 
 // The avatar in the top-right of the nav. Clicking it opens a small menu with
@@ -39,6 +40,9 @@ export default function ProfileMenu({ session }) {
       ignore = true
     }
   }, [userId])
+
+  // When Settings saves a new name or picture, show it right away (no reload needed).
+  useEffect(() => onProfileUpdate((changes) => setProfile((current) => ({ ...current, ...changes }))), [])
 
   // Close whenever the route changes (e.g. after picking a menu item).
   const [lastPath, setLastPath] = useState(location.pathname)

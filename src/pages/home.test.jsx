@@ -123,11 +123,20 @@ describe('Home, signed in (HOME-02)', () => {
 
     // The profile lookup: named columns only, for this user.
     expect(mock.supabase.from).toHaveBeenCalledWith('profiles')
-    expect(mock.supabase.query.select).toHaveBeenCalledWith('campus')
+    expect(mock.supabase.query.select).toHaveBeenCalledWith('campus, avatar_url')
     expect(mock.supabase.query.eq).toHaveBeenCalledWith('id', USER_ID)
     // The listings queries are filtered to the campus.
     expect(mock.supabase.from).toHaveBeenCalledWith('listings')
     expect(mock.supabase.query.eq).toHaveBeenCalledWith('campus', 'Boston')
+  })
+
+  it("shows the user's profile picture in the Hello pill", async () => {
+    setProfile({ data: { campus: 'Boston', avatar_url: 'https://cdn.example/me.png' }, error: null })
+    setListings({ data: [listing(1, 'Desk lamp')], error: null })
+    renderAsMember()
+    await screen.findByText('Desk lamp')
+
+    expect(document.querySelector('.user-pill img')).toHaveAttribute('src', 'https://cdn.example/me.png')
   })
 
   it('shows the recent listings under a heading naming the campus', async () => {

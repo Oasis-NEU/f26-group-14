@@ -11,6 +11,7 @@ import PageShell from '../components/ui/PageShell'
 import TopNav from '../components/ui/TopNav'
 import Button from '../components/ui/Button'
 import { MIN_PASSWORD_LENGTH, passwordProblem } from '../lib/password'
+import { announceProfileUpdate } from '../lib/profileEvents'
 import SignOutButton from '../components/auth/SignOutButton'
 
 
@@ -165,6 +166,12 @@ export default function Settings({ session }) {
     }
 
     setAvatarUrl(savedAvatarUrl ?? '')
+    // Let the nav's profile picture (and anything else showing the profile) update right away.
+    announceProfileUpdate({
+      first_name: firstName.trim(),
+      last_name: lastName.trim() || null,
+      avatar_url: savedAvatarUrl,
+    })
     setNewAvatar(null)
     if (previewUrl) URL.revokeObjectURL(previewUrl)
     setPreviewUrl('')

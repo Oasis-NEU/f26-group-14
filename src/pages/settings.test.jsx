@@ -9,6 +9,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import Settings from './settings'
+import { onProfileUpdate } from '../lib/profileEvents'
 
 const mock = vi.hoisted(() => ({ supabase: null }))
 vi.mock('../lib/supabase', async () => {
@@ -76,6 +77,23 @@ async function renderSettings() {
 }
 
 describe('Settings: profile (SET-01)', () => {
+  it('tells the rest of the page (the nav avatar) about the saved name and picture', async () => {
+    const user = userEvent.setup()
+    const heard = vi.fn()
+    const stop = onProfileUpdate(heard)
+    await renderSettings()
+
+    const firstName = screen.getByLabelText('First name')
+    await user.clear(firstName)
+    await user.type(firstName, 'Paws')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByText('Saved!')).toBeInTheDocument()
+    expect(heard).toHaveBeenCalledTimes(1)
+    expect(heard.mock.calls[0][0]).toMatchObject({ first_name: 'Paws', avatar_url: null })
+    stop()
+  })
+
   it('saves the exact payload, turning a blank last name and a blank campus into null', async () => {
     const user = userEvent.setup()
     await renderSettings()
