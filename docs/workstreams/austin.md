@@ -27,6 +27,13 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Next / blocked on:** ...
 ```
 
+### 2026-12-02 — Adel finished and merged DS-03 into main's code (DS-03 partial)
+- **Did:** Adel took over Austin's unmerged branch and merged `main` into a copy of it (`ds-03-profile-menu-sell-restyle-merge`; Austin's branch is untouched). `ListingForm` keeps Austin's restyle **and** main's DATA-17 fix (`removeListingPhoto`, with a logged error if the old photo isn't deleted). The account menu's "Log out" now signs out **before** leaving the page, through a shared `signOutAndGoHome()` that `SignOutButton` also uses, and shows the error inline if signing out fails. The new Terms page passes `session` to `TopNav`.
+- **Files:** `src/components/listings/ListingForm.jsx`, `src/components/ui/ProfileMenu.jsx`, `src/components/auth/SignOutButton.jsx`, `src/lib/signOut.js` (new), `src/pages/terms.jsx`; tests: `ProfileMenu.test.jsx`, `mylistings.test.jsx`, `ListingForm.test.jsx` (new), plus a supabase mock in `terms.test.jsx` and a ProfileMenu stand-in in `settings.test.jsx`
+- **Verified:** `npm ci`, `npm run lint`, `npm run build`, `npm test` (148 passed). No new screenshots.
+- **Decisions:** none
+- **Next / blocked on:** Austin to review the Log out error placement and the open DS-03 items (mobile nav at 390px, guest nav), then open the PR.
+
 ### 2026-11-15 — Profile menu, Sell restyle, My listings, HotDeals nav (DS-03 partial)
 - **Did:** Avatar in `TopNav` now opens an account menu (View profile, Edit profile, My listings, Log out); `TopNav` takes `session` instead of `profileHref`. HotDeals gets the top nav, with the HELLO pill moved into the hero card. Sell form restyled into the glass + chip language (single-select chips for category/condition, payment chips, photo drop tile, live feed-card preview); Edit listing shares it. New `/sell/listings` screen lists your listings (For sale / Sold) with Edit and Mark sold / Relist, linked by New listing / My listings tabs.
 - **Files:** `src/components/ui/ProfileMenu.jsx`, `TopNav.jsx`, `src/components/listings/ListingForm.jsx`, `SellTabs.jsx`, `src/pages/mylistings.jsx`, `sell.jsx`, `home.jsx`, `App.jsx`, `App.css`
