@@ -13,6 +13,7 @@ Supabase's servers, where the key is available but invisible to users. See [ADR-
 ## What it does
 
 1. Accepts only `POST` (answers `OPTIONS` for the browser's CORS check, `405` for anything else).
+   **CORS** only allows our own sites to read the answers: `https://huskyexchange.vercel.app`, preview deploys (`https://huskyexchange-<id>-f26-group.vercel.app`), and `http://localhost:5173`/`5174`. If the site moves to a custom domain (OPS-07), add it to `ALLOWED_ORIGINS` in `handler.ts` and redeploy.
 2. Reads the caller's token from the `Authorization: Bearer <jwt>` header and checks it with
    `auth.getUser(jwt)`. No header or a bad token gets `401`. **The user id and email always come
    from the token**, so nobody can delete someone else's account.

@@ -31,12 +31,34 @@ const PAGE_SIZE = 100
 export const MAX_DEPTH = 5 // how many sub-folders deep we'll look inside <uid>/
 export const MAX_FILES = 5000 // how many files in total (across both buckets) we'll delete
 
-// Lets the browser call this function from our website. The login token travels in the
-// Authorization header (not a cookie), so another site can't use it on the user's behalf.
+// CORS: which websites a browser lets read this function's answers. Only our own sites:
+// production, Vercel preview deploys of this project, and local dev. For any other site the
+// Allow-Origin header is left off, so the browser blocks that page from reading the reply.
+// (The login token travels in the Authorization header, not a cookie, so another site can't
+// use it on the user's behalf anyway; this just narrows who can call us from a browser.)
 export const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
+const ALLOWED_ORIGINS = [
+  /^https:\/\/huskyexchange\.vercel\.app$/, // production
+  /^https:\/\/huskyexchange-[a-z0-9]+-f26-group\.vercel\.app$/, // PR preview deploys
+  /^http:\/\/localhost:(5173|5174)$/, // npm run dev
+]
+
+export function isAllowedOrigin(origin: string | null): boolean {
+  return origin !== null && ALLOWED_ORIGINS.some((pattern) => pattern.test(origin))
+}
+
+// Adds the CORS headers to every answer on its way out (preflight, errors, and success).
+function withCors(req: Request, res: Response): Response {
+  const origin = req.headers.get('Origin')
+  const headers = new Headers(res.headers)
+  for (const [name, value] of Object.entries(corsHeaders)) headers.set(name, value)
+  if (isAllowedOrigin(origin)) headers.set('Access-Control-Allow-Origin', origin as string)
+  headers.set('Vary', 'Origin')
+  return new Response(res.body, { status: res.status, headers })
 }
 
 // Supabase user ids are UUIDs. We check the shape before using one as a folder name, so a
@@ -78,8 +100,12 @@ export type Deps = {
 // ---------- The request handler ----------
 
 export async function handleRequest(req: Request, deps: Deps): Promise<Response> {
+  return withCors(req, await handle(req, deps))
+}
+
+async function handle(req: Request, deps: Deps): Promise<Response> {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders })
+    return new Response('ok')
   }
   if (req.method !== 'POST') {
     return json(405, { error: 'Method not allowed. Use POST.' }, { Allow: 'POST, OPTIONS' })
@@ -220,7 +246,7 @@ async function readPassword(req: Request): Promise<string | null> {
 function json(status: number, body: unknown, extraHeaders: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json', ...extraHeaders },
+    headers: { 'Content-Type': 'application/json', ...extraHeaders },
   })
 }
 
