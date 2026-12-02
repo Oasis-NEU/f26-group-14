@@ -181,9 +181,9 @@ Copy this block into your own log and tick it off there.
 
 **Settings page (`/settings`)**
 - [x] **SET-01** (#6) Profile: first and last name, avatar upload (`avatars` bucket, shrunk to 400px), bio, campus. *(Residence hall and grad year were dropped; see DATA-12.)* Backfill tests for SET-01 and AUTH-07 added (#23). **Still to do:** restyle onto TPL-04
-- [ ] **SET-02** Move-out date. It drives the "moving out soon" urgency badges (needs DATA-12)
-- [ ] **SET-03** Payment handles: Venmo, Zelle, payment link (shown on your listings). **Never ask for card numbers or API keys** (needs DATA-12)
-- [ ] **SET-04** Notification preferences (new-message emails, reminders). Zane's emails read these (needs DATA-12)
+- [ ] 🚧 (set-02-03-04-settings-fields) **SET-02** Move-out date. It drives the "moving out soon" urgency badges (needs DATA-12)
+- [ ] 🚧 (set-02-03-04-settings-fields) **SET-03** Payment handles: Venmo, Zelle, payment link (shown on your listings). **Never ask for card numbers or API keys** (needs DATA-12)
+- [ ] 🚧 (set-02-03-04-settings-fields) **SET-04** Notification preferences (new-message emails, reminders). Zane's emails read these (needs DATA-12)
 - [ ] 🚧 (set-05-delete-account) **SET-05** Account: delete account. *(Sign out is in the nav)*
 
 **Home page (`/`)**
