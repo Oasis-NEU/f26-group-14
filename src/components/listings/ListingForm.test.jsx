@@ -2,7 +2,8 @@
 // photo's old file is removed." Austin restyled ListingForm while main fixed this in DATA-17
 // (removeListingPhoto checks the file really went). This test proves the restyle kept the fix.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
+import { renderWithSession } from '../../test/renderWithSession'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { CATEGORIES, CONDITIONS, CAMPUS_NAMES, PAYMENT_METHODS, getMeetupSpots } from '../../lib/listingOptions'
@@ -44,13 +45,14 @@ const existingListing = {
 }
 
 function renderEditForm() {
-  render(
+  renderWithSession(
     <MemoryRouter initialEntries={['/listing/7/edit']}>
       <Routes>
-        <Route path="/listing/7/edit" element={<ListingForm session={session} existingListing={existingListing} />} />
+        <Route path="/listing/7/edit" element={<ListingForm existingListing={existingListing} />} />
         <Route path="/listing/:id" element={<h1>Listing page</h1>} />
       </Routes>
     </MemoryRouter>,
+    { session: session },
   )
 }
 

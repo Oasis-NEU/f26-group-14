@@ -7,10 +7,13 @@ import TopNav from '../components/ui/TopNav'
 import ItemCard from '../components/ui/ItemCard'
 import Button from '../components/ui/Button'
 import SellTabs from '../components/listings/SellTabs'
+import { useSession } from '../lib/auth'
 
 // My listings (/sell/listings): everything the signed-in user has posted, split
 // into "For sale" and "Sold", with Edit and Mark sold / Relist under each card.
-export default function MyListings({ session }) {
+export default function MyListings() {
+  // The signed-in user, from <AuthProvider> (AUTH-04). Only members reach this.
+  const { session } = useSession()
   const userId = session.user.id
   const [listings, setListings] = useState([])
   const [loading, setLoading] = useState(true)
@@ -57,7 +60,7 @@ export default function MyListings({ session }) {
 
   return (
     <PageShell variant="deep">
-      <TopNav session={session} />
+      <TopNav />
       <div className="page-title-row">
         <h1 className="page-title">Sell Items</h1>
         <SellTabs />

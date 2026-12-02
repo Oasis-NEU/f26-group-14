@@ -3,17 +3,15 @@ import { supabase } from './supabase'
 
 // AUTH-04: one place in the app that knows who is signed in.
 //
-// Status: foundation only. Nothing uses this yet: App.jsx still keeps its own
-// session. A follow-up (after PRs #10 and #13 merge) wraps <App /> in main.jsx,
-// deletes App.jsx's session effect in the same change (so there's only ever one
-// subscription and one source of truth), and switches pages to useSession().
+// <AuthProvider> wraps the whole app once, in src/main.jsx. It is the ONLY place
+// that calls getSession() and onAuthStateChange(), so there is one subscription
+// and one source of truth for "who is signed in".
 //
-// <AuthProvider> will wrap the app once (in main.jsx). It asks Supabase for the
-// current session when the app starts, then listens for sign-in / sign-out
-// changes so the session stays current.
+// It asks Supabase for the current session when the app starts, then listens for
+// sign-in / sign-out changes so the session stays current.
 //
-// Any page or component below it can then call useSession() to read
-// { session, loading } instead of receiving `session` as a prop from App.jsx.
+// Any page or component below it calls useSession() to read { session, loading }.
+// (Pages used to get `session` as a prop from App.jsx; that's gone now.)
 //
 //   const { session, loading } = useSession()
 //   if (loading) return <p>Loading…</p>
@@ -25,7 +23,10 @@ import { supabase } from './supabase'
 
 // The "shared box" that AuthProvider fills and useSession reads.
 // It starts as null so useSession can tell when there's no provider above it.
-const AuthContext = createContext(null)
+// It is exported only so tests can put a fixed session in the box
+// (see src/test/renderWithSession.jsx). App code should use <AuthProvider> and useSession().
+// eslint-disable-next-line react-refresh/only-export-components -- the context belongs next to its provider
+export const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)

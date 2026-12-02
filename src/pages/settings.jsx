@@ -13,13 +13,16 @@ import Button from '../components/ui/Button'
 import { MIN_PASSWORD_LENGTH, passwordProblem } from '../lib/password'
 import { announceProfileUpdate } from '../lib/profileEvents'
 import SignOutButton from '../components/auth/SignOutButton'
+import { useSession } from '../lib/auth'
 
 
 
 const AVATAR_SIZE = 400
 const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
-export default function Settings({ session }) {
+export default function Settings() {
+  // The signed-in user, from <AuthProvider> (AUTH-04). Only members reach this.
+  const { session } = useSession()
   const userId = session.user.id
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -180,7 +183,7 @@ export default function Settings({ session }) {
 
   return (
     <PageShell variant="gradient">
-      <TopNav session={session} />
+      <TopNav />
       {loading ? (
         <p className="state">Loading...</p>
       ) : (

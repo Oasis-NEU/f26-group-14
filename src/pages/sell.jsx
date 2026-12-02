@@ -5,15 +5,15 @@ import SellTabs from '../components/listings/SellTabs'
 
 // Sell Items (screen 5.png): post a new listing. "My listings" lives on its own
 // screen at /sell/listings, reached through the tabs next to the title.
-export default function Sell({ session }) {
+export default function Sell() {
   return (
     <PageShell variant="deep">
-      <TopNav session={session} />
+      <TopNav />
       <div className="page-title-row">
         <h1 className="page-title">Sell Items</h1>
         <SellTabs />
       </div>
-      <ListingForm session={session} />
+      <ListingForm />
     </PageShell>
   )
 }

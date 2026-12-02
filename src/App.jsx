@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
-import { supabase } from './lib/supabase'
+import { useSession } from './lib/auth'
 import RequireAuth from './components/auth/RequireAuth'
 import Home from './pages/home'
 import Feed from './pages/feed'
@@ -17,68 +16,36 @@ import EditListing from './pages/editlisting'
 import Terms from './pages/terms'
 import './App.css'
 
-// App shell: just routing + session tracking.
+// App shell: just routing.
+// Who is signed in comes from <AuthProvider> (src/lib/auth.jsx, set up in main.jsx).
+// Pages, RequireAuth, and the nav read it themselves with useSession(), so nothing
+// here passes `session` down as a prop anymore (AUTH-04).
 // Each page brings its own chrome (TopNav / TopBar from src/components/ui/),
-// so there's no shared nav here anymore — this keeps the UI fully decoupled
+// so there's no shared nav here — this keeps the UI fully decoupled
 // per page and matches the prototype where the landing page has a different
 // chrome from the member pages.
 function App() {
-  const [session, setSession] = useState(null)
-  const [loading, setLoading] = useState(true)
+  // App only needs the session for one thing: sending an already signed-in user
+  // away from /signin and /signup, back to where they were going.
+  const { session } = useSession()
   const location = useLocation()
   const returnTo = location.state?.from ?? '/'
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      setLoading(false)
-    })
-
-    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession)
-    })
-    return () => data.subscription.unsubscribe()
-  }, [])
-
   return (
     <Routes>
-      <Route path="/" element={<Home session={session} />} />
-      <Route path="/feed" element={<Feed session={session} />} />
-      <Route path="/orders" element={
-        <RequireAuth session={session} loading={loading}>
-          <Orders session={session} />
-        </RequireAuth>
-      } />
-      <Route path="/sell" element={
-        <RequireAuth session={session} loading={loading}>
-          <Sell session={session} />
-        </RequireAuth>
-      } />
-      <Route path="/sell/listings" element={
-        <RequireAuth session={session} loading={loading}>
-          <MyListings session={session} />
-        </RequireAuth>
-      } />
-      <Route path="/settings" element={
-        <RequireAuth session={session} loading={loading}>
-          <Settings session={session} />
-        </RequireAuth>
-      } />
-      <Route path="/listing/:id" element={<Listing session={session} />} />
-      <Route path="/listing/:id/edit" element={
-        <RequireAuth session={session} loading={loading}>
-          <EditListing session={session} />
-        </RequireAuth>
-      } />
-      <Route path="/profile/:id" element={
-        <RequireAuth session={session} loading={loading}>
-          <Profile session={session} />
-        </RequireAuth>
-      } />
+      <Route path="/" element={<Home />} />
+      <Route path="/feed" element={<Feed />} />
+      <Route path="/orders" element={<RequireAuth><Orders /></RequireAuth>} />
+      <Route path="/sell" element={<RequireAuth><Sell /></RequireAuth>} />
+      <Route path="/sell/listings" element={<RequireAuth><MyListings /></RequireAuth>} />
+      <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
+      <Route path="/listing/:id" element={<Listing />} />
+      <Route path="/listing/:id/edit" element={<RequireAuth><EditListing /></RequireAuth>} />
+      <Route path="/profile/:id" element={<RequireAuth><Profile /></RequireAuth>} />
       <Route path="/signin" element={session ? <Navigate to={returnTo} replace /> : <SignIn />} />
       <Route path="/signup" element={session ? <Navigate to={returnTo} replace /> : <SignUp />} />
       <Route path="/reset-password" element={<ResetPassword />} />
-      <Route path="/terms" element={<Terms session={session} />} />
+      <Route path="/terms" element={<Terms />} />
     </Routes>
   )
 }

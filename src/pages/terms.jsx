@@ -6,10 +6,10 @@ import Button from '../components/ui/Button'
 
 // Terms and fraud prevention (SEC-08). Public page, so guests can read it
 // before they sign up. Content only: no data loading.
-export default function Terms({ session }) {
+export default function Terms() {
   return (
     <PageShell variant="gradient">
-      <TopNav session={session} />
+      <TopNav />
 
       {/* <main> marks the page's main content, so screen-reader users can jump straight to it. */}
       <main>

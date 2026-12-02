@@ -8,6 +8,7 @@ import TopNav from '../components/ui/TopNav'
 import Button from '../components/ui/Button'
 import Avatar from '../components/ui/Avatar'
 import PhotoPlaceholder from '../components/ui/PhotoPlaceholder'
+import { useSession } from '../lib/auth'
 
 
 
@@ -20,7 +21,9 @@ const MEMBER_COLUMNS = GUEST_COLUMNS.replace(
   'seller_email, seller:profiles(id, first_name, last_name, avatar_url)',
 )
 
-export default function Listing({ session }) {
+export default function Listing() {
+  // Who is signed in (null for a guest), from <AuthProvider> (AUTH-04).
+  const { session } = useSession()
   const { id } = useParams()
   const [listing, setListing] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -84,7 +87,7 @@ export default function Listing({ session }) {
 
   return (
     <PageShell variant="gradient">
-      <TopNav session={session} />
+      <TopNav />
 
       {!isValidId ? (
         <p className="state">This listing doesn't exist.</p>

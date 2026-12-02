@@ -8,16 +8,18 @@ import { LISTING_PHOTOS_BUCKET, removeListingPhoto } from '../../lib/listingPhot
 import { formatPrice } from '../../lib/formatPrice'
 import Button from '../ui/Button'
 import ItemCard from '../ui/ItemCard'
+import { useSession } from '../../lib/auth'
 
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024 // 5 MB, same limit as the storage bucket
 const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 // The form for posting a listing (Sell page) and for editing one (Edit page).
-//   session         - the logged-in user
 //   existingListing - (optional) the listing being edited. Leave it out to post a new one.
 // Saves the photo to Supabase Storage, then saves the listing to the "listings" table,
 // then opens the listing's page.
-export default function ListingForm({ session, existingListing }) {
+export default function ListingForm({ existingListing }) {
+  // The signed-in user, from <AuthProvider> (AUTH-04). Only members reach this.
+  const { session } = useSession()
   const isEditing = Boolean(existingListing)
   // When editing, every field starts with the listing's current value.
   const [title, setTitle] = useState(existingListing?.title ?? '')

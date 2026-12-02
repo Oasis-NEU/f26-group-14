@@ -7,7 +7,8 @@
 // Home talks to Supabase directly (there's no src/lib/listings.js yet, DATA-08), so this file
 // uses the shared fake Supabase from src/test/supabaseMock.js, like settings.test.jsx does.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
+import { renderWithSession } from '../test/renderWithSession'
 import { MemoryRouter } from 'react-router-dom'
 import Home from './home'
 
@@ -23,10 +24,11 @@ vi.mock('../lib/supabase', async () => {
 vi.mock('../components/ui/ProfileMenu', () => ({ default: () => null }))
 
 function renderAsGuest() {
-  render(
+  renderWithSession(
     <MemoryRouter>
-      <Home session={null} />
+      <Home />
     </MemoryRouter>,
+    { session: null },
   )
 }
 
@@ -95,10 +97,11 @@ function setListings(hotDeals, movingOut = { data: [], error: null }) {
 }
 
 function renderAsMember(user = session) {
-  render(
+  renderWithSession(
     <MemoryRouter>
-      <Home session={user} />
+      <Home />
     </MemoryRouter>,
+    { session: user },
   )
 }
 

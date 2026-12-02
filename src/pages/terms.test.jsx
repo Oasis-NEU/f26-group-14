@@ -1,7 +1,8 @@
 // SEC-08: smoke test for the Terms page. It must always show the two safety rules
 // that protect buyers: pay in person only, and never prepay.
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
+import { renderWithSession } from '../test/renderWithSession'
 import { MemoryRouter } from 'react-router-dom'
 import Terms from './terms'
 
@@ -16,10 +17,11 @@ vi.mock('../lib/supabase', async () => {
 
 // Terms uses TopNav and Link, so it needs a router around it.
 function renderTerms(session) {
-  return render(
+  return renderWithSession(
     <MemoryRouter initialEntries={['/terms']}>
-      <Terms session={session} />
+      <Terms />
     </MemoryRouter>,
+    { session },
   )
 }
 

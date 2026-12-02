@@ -4,13 +4,17 @@ import { supabase } from '../../lib/supabase'
 import { signOutAndGoHome } from '../../lib/signOut'
 import { onProfileUpdate } from '../../lib/profileEvents'
 import ProfileIcon from './ProfileIcon'
+import { useSession } from '../../lib/auth'
 
 // The avatar in the top-right of the nav. Clicking it opens a small menu with
 // the signed-in user's name plus View profile / Edit profile / My listings /
 // Log out. Closes on outside click, Escape, or navigating somewhere.
 //
-//   session - the Supabase session (required; guests get a plain sign-in link instead)
-export default function ProfileMenu({ session }) {
+// Only shown to a signed-in user (TopNav gives guests a plain sign-in link instead).
+// It reads the session with useSession() (AUTH-04).
+export default function ProfileMenu() {
+  // The signed-in user, from <AuthProvider> (AUTH-04). Only members reach this.
+  const { session } = useSession()
   const [open, setOpen] = useState(false)
   const [profile, setProfile] = useState(null)
   const [signingOut, setSigningOut] = useState(false)

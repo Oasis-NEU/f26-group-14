@@ -5,7 +5,8 @@
 // Settings talks to Supabase directly (there's no src/lib/ helper for profiles yet),
 // so this file uses the shared fake Supabase from src/test/supabaseMock.js.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
+import { renderWithSession } from '../test/renderWithSession'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import Settings from './settings'
@@ -68,10 +69,11 @@ beforeEach(() => {
 
 // Draws the Settings page and waits until the saved profile has loaded.
 async function renderSettings() {
-  render(
+  renderWithSession(
     <MemoryRouter>
-      <Settings session={session} />
+      <Settings />
     </MemoryRouter>,
+    { session: session },
   )
   await screen.findByRole('heading', { name: 'Settings' })
 }

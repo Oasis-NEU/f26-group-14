@@ -10,6 +10,7 @@ import GlassCard from '../components/ui/GlassCard'
 import Button from '../components/ui/Button'
 import UserPill from '../components/ui/UserPill'
 import ItemCard from '../components/ui/ItemCard'
+import { useSession } from '../lib/auth'
 
 
 const RECENT_LISTINGS_TO_CHECK = 24
@@ -21,7 +22,9 @@ const LISTING_COLUMNS = 'id, title, price, photo_url, status, campus, meetup_loc
 
 
 
-export default function Home({ session }) {
+export default function Home() {
+  // Who is signed in (null for a guest), from <AuthProvider> (AUTH-04).
+  const { session } = useSession()
   if (!session) return <GuestLanding />
   return <MemberHotDeals session={session} />
 }
@@ -140,7 +143,7 @@ function MemberHotDeals({ session }) {
 
   return (
     <PageShell variant="hero" decorated>
-      <TopNav session={session} />
+      <TopNav />
 
       <GlassCard variant="hero">
         <div className="hotdeals-greeting">

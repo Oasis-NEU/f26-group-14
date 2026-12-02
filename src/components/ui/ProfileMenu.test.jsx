@@ -9,6 +9,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { TestSessionProvider } from '../../test/renderWithSession'
 import RequireAuth from '../auth/RequireAuth'
 import ProfileMenu from './ProfileMenu'
 
@@ -30,25 +31,28 @@ function SignInSpy() {
   return <h1>Sign in page</h1>
 }
 
-// A tiny stand-in for App.jsx: it holds the session in state and guards /settings,
+// A tiny stand-in for App.jsx + AuthProvider: it holds the session in state, shares it with
+// TestSessionProvider, and guards /settings,
 // where the account menu is on screen.
 function App({ onReady }) {
   const [session, setSession] = useState(fakeSession)
   onReady(setSession)
   return (
-    <Routes>
-      <Route path="/" element={<h1>Home page</h1>} />
-      <Route path="/signin" element={<SignInSpy />} />
-      <Route
-        path="/settings"
-        element={
-          <RequireAuth session={session} loading={false}>
-            <h1>Settings page</h1>
-            <ProfileMenu session={session} />
-          </RequireAuth>
-        }
-      />
-    </Routes>
+    <TestSessionProvider session={session}>
+      <Routes>
+        <Route path="/" element={<h1>Home page</h1>} />
+        <Route path="/signin" element={<SignInSpy />} />
+        <Route
+          path="/settings"
+          element={
+            <RequireAuth>
+              <h1>Settings page</h1>
+              <ProfileMenu />
+            </RequireAuth>
+          }
+        />
+      </Routes>
+    </TestSessionProvider>
   )
 }
 
