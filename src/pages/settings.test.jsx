@@ -169,6 +169,16 @@ describe('Settings: change password (AUTH-07)', () => {
     expectNoAuthCalls()
   })
 
+  it('rejects a new password without a number before any call', async () => {
+    const user = userEvent.setup()
+    await renderSettings()
+
+    await changePassword(user, { current: 'oldpass123', next: 'abcdefgh', confirm: 'abcdefgh' })
+
+    expect(await screen.findByText('New password must include at least one letter and one number.')).toBeInTheDocument()
+    expectNoAuthCalls()
+  })
+
   it('rejects mismatched new passwords before any call', async () => {
     const user = userEvent.setup()
     await renderSettings()

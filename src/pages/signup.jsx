@@ -4,11 +4,11 @@ import { supabase } from '../lib/supabase'
 import VerifyCodeForm from '../components/auth/VerifyCodeForm'
 import { CAMPUS_NAMES } from '../lib/listingOptions'
 import { isAllowedEmail } from '../lib/email'
+import { MIN_PASSWORD_LENGTH, passwordProblem } from '../lib/password'
 import PageShell from '../components/ui/PageShell'
 import TopBar from '../components/ui/TopBar'
 import Button from '../components/ui/Button'
 
-const MIN_PASSWORD_LENGTH = 8
 
 
 
@@ -27,7 +27,8 @@ export default function SignUp() {
   function validate(cleanEmail) {
     if (firstName.trim() === '') return 'Please enter your first name.'
     if (!isAllowedEmail(cleanEmail)) return 'Please use your Northeastern email address.'
-    if (password.length < MIN_PASSWORD_LENGTH) return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`
+    const weak = passwordProblem(password)
+    if (weak) return weak
     if (password !== confirmPassword) return "Passwords don't match."
     return ''
   }
@@ -110,7 +111,7 @@ export default function SignUp() {
               onChange={(e) => setEmail(e.target.value)} />
           </label>
           <label>
-            Password (at least {MIN_PASSWORD_LENGTH} characters)
+            Password (at least {MIN_PASSWORD_LENGTH} characters, with a letter and a number)
             <input type="password" autoComplete="new-password" value={password}
               onChange={(e) => setPassword(e.target.value)} />
           </label>
