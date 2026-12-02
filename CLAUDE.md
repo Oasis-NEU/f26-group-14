@@ -82,11 +82,12 @@ Every feature has required tests listed in [docs/workflow/testing.md](docs/workf
 ### Layout
 
 - [src/main.jsx](src/main.jsx): entry point
-- [src/App.jsx](src/App.jsx): holds the session (`getSession` + `onAuthStateChange`), the nav, and every `<Route>`. Pages that need it get `session` as a prop. To add a page, create it in `src/pages/`, import it here, and add a `<Route>`.
-- **Routes:** public: `/`, `/feed`, `/listing/:id`, `/signin`, `/signup`, `/reset-password`. Login required (wrapped in `RequireAuth`): `/sell`, `/settings`, `/profile/:id`, `/listing/:id/edit`.
+- [src/App.jsx](src/App.jsx): every `<Route>`, and no session state. To add a page, create it in `src/pages/`, import it here, and add a `<Route>`.
+- **Session (AUTH-04):** `<AuthProvider>` ([src/lib/auth.jsx](src/lib/auth.jsx)) wraps `<App />` in `src/main.jsx`. Pages and components read `{ session, loading }` with `useSession()`. `getSession`/`onAuthStateChange` are called only in `auth.jsx`. Tests render with `src/test/renderWithSession.jsx`.
+- **Routes:** public: `/`, `/feed`, `/listing/:id`, `/signin`, `/signup`, `/reset-password`, `/terms`. Login required (wrapped in `RequireAuth`, which reads `useSession()` itself): `/sell`, `/sell/listings`, `/orders`, `/settings`, `/profile/:id`, `/listing/:id/edit`.
 - [src/components/](src/components/):
   - `ui/`: generic pieces with no app logic: `Avatar`, `ChipFilter` (Austin's design system grows here)
-  - `auth/`: `RequireAuth` (redirects to `/signin` and remembers where you were), `VerifyCodeForm`
+  - `auth/`: `RequireAuth` (redirects to `/signin` and remembers where you were), `VerifyCodeForm`, `SignOutButton`, `DemoOnboarding` (only in `npm run demo`)
   - `listings/`: `ListingForm` (shared by Sell and Edit), `ListingCard`, `PriceRangeFilter`
 - [src/lib/supabase.js](src/lib/supabase.js): the one shared Supabase client. Import `supabase` from here; never create a second client.
 - [src/lib/listingOptions.js](src/lib/listingOptions.js): categories, conditions, payment methods, and the 14 campuses with their meetup spots. These names **must match the `check` constraints in `supabase/migrations/*.sql`** ([ADR-0010](docs/adr/0010-campuses-and-option-lists-in-code.md)), or inserts fail. Meetup spots aren't constrained.
@@ -111,6 +112,7 @@ Ask a teammate for the values. Only the publishable (anon) key belongs in the fr
 ### Gotchas
 
 - **Guests (the `anon` role) only have column-level grants on `listings` and `profiles`.** Any query a logged-out user can trigger must list columns explicitly. `select('*')` fails for guests, and `seller_email` is never granted to them.
+- **Sign out on purpose only through `signOutAndGoHome()`** ([src/lib/signOut.js](src/lib/signOut.js)). It marks `signOutIntent`, so `RequireAuth` sends the user Home instead of `/signin`.
 - **Loading data in `useEffect`:** call `setState` only after an `await`, and use an `ignore` flag in the cleanup (see `src/pages/profile.jsx`). The react-hooks lint rules flag synchronous `setState` in effects.
 - **Auth emails go through custom SMTP**, moving from Gmail to Resend (`mail.huskyexchange.app`). Northeastern's Outlook silently dropped Gmail-sent codes. Until Resend is verified, new sign-ups can't receive their code.
 - **Supabase Auth:** sign-in is email and password, with a 6-digit code to verify the email once ([ADR-0005](docs/adr/0005-auth-school-email-magic-link.md)). "Confirm email" is on and the minimum password length is 8. The Confirm signup and Reset Password templates use `{{ .Token }}` (a code, no links).
