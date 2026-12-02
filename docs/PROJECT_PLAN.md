@@ -173,7 +173,7 @@ Copy this block into your own log and tick it off there.
 **Sign-in and sessions** *(from Austin)*
 - [ ] **AUTH-01** Review the revised ADR-0005 (email and password, plus a 6-digit code to verify the email once) and mark it Accepted, or push back
 - [x] **AUTH-02** (#6) `/signin` (email and password), `/signup` (name, campus, email, password → code), `/reset-password` (email → code → new password). The shared code step is `src/components/auth/VerifyCodeForm.jsx`. **Still to do:** restyle onto TPL-04, plus tests (TEST-01)
-- [ ] **AUTH-04** (partial) The session lives in `App.jsx` and is passed to pages as a prop. **Still to do:** move it into an `AuthProvider` and a `useSession()` hook in `src/lib/auth.jsx`, subscribed to `onAuthStateChange`
+- [ ] 🚧 (auth-04-auth-provider) **AUTH-04** (partial) The session lives in `App.jsx` and is passed to pages as a prop. **Still to do:** move it into an `AuthProvider` and a `useSession()` hook in `src/lib/auth.jsx`, subscribed to `onAuthStateChange`
 - [x] **AUTH-05** (#6) `<RequireAuth>` guards `/sell`, `/settings`, `/profile/:id`, and `/listing/:id/edit`, and sends users back to where they were after signing in
 - [ ] **AUTH-06** (partial) Sign out works (nav button). **Still to do:** go to `/` after signing out, and handle expired sessions gracefully
 - [x] **AUTH-07** (#6) Change password in Settings requires the current password
