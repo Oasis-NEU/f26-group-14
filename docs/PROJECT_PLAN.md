@@ -187,7 +187,7 @@ Copy this block into your own log and tick it off there.
 - [x] **SET-05** (#25) Account: delete account, through the `delete-account` Edge Function (ADR-0012), with the password re-checked on the server. *Deployed 2026-12-02 and verified end to end on the live site with a throwaway account. Sign out is on Settings (#27, #31).*
 
 **Home page (`/`)**
-- [ ] **HOME-01** Signed-out landing, copied from TPL-01
+- [x] **HOME-01** Signed-out landing. *Built by Austin in d053ca6 (the hero, "Get started" → `/signup`, "Browse" → `/feed`, top-bar Login → `/signin`), with tests added in `src/pages/home.test.jsx` (testing.md: "signed out: shows the sign-in CTA"). TPL-01 was never made, so if Austin publishes it, Home should be re-checked against it.*
 - [ ] **HOME-02** Signed-in home: recent listings from your campus (reuse Sanket's feed helpers) and a "moving out soon" strip once DATA-12 exists
 
 **Deploy and CI** *(from Austin)*
