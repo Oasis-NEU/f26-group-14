@@ -1,4 +1,4 @@
-# 0011. Delete accounts with an Edge Function (hard delete, rows cascade)
+# 0012. Delete accounts with an Edge Function (hard delete, rows cascade)
 
 - **Status:** Proposed
 - **Date:** 2026-12-02

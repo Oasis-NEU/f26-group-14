@@ -7,7 +7,7 @@ Permanently deletes **the signed-in user's own account**. Settings calls it thro
 
 Deleting a Supabase login (`auth.admin.deleteUser`) needs the **service-role key**. That key ignores
 every RLS rule, so it must never reach the browser (CLAUDE.md, ADR-0002). An Edge Function runs on
-Supabase's servers, where the key is available but invisible to users. See [ADR-0011](../../../docs/adr/0011-delete-account-edge-function.md).
+Supabase's servers, where the key is available but invisible to users. See [ADR-0012](../../../docs/adr/0012-delete-account-edge-function.md).
 
 ## What it does
 

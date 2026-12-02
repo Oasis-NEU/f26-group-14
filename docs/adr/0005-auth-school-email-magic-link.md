@@ -38,4 +38,3 @@ Option 2, built on Supabase Auth:
 - The change-password check happens in the browser, so it stops someone using an unlocked laptop but not someone with a stolen session token. Supabase's "Secure password change" setting can enforce it on the server once email works.
 - `<RequireAuth>` guards the login-only pages and sends users back where they were after signing in (AUTH-05). The session currently lives in `App.jsx`; moving it into `useSession()` is AUTH-04. The server-side hook is Sanket's (AUTH-03).
 - A student who loses access to their school inbox can still sign in with their password, but can't reset it.
-- **Delete account** (Settings, SET-05) goes through the `delete-account` Edge Function, because only the service-role key can delete a login. It deletes whoever owns the JWT, never an id from the request ([ADR-0011](0011-delete-account-edge-function.md)).
