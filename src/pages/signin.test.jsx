@@ -2,7 +2,7 @@
 // an account), it passes the page they wanted as router state `{ from }`. Sign in then shows a
 // short notice so the redirect doesn't feel like a random jump.
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import SignIn from './signin'
 
@@ -31,5 +31,14 @@ describe('SignIn', () => {
     renderSignIn(undefined)
 
     expect(screen.queryByText('Please sign in to continue.')).not.toBeInTheDocument()
+  })
+
+  // You're already on Sign in, so the top-right button offers the OTHER page: Sign up.
+  it('top-right button says "Sign up" and goes to /signup', () => {
+    renderSignIn(undefined)
+
+    const topRight = within(document.querySelector('.topbar')).getByRole('link')
+    expect(topRight).toHaveTextContent('Sign up')
+    expect(topRight).toHaveAttribute('href', '/signup')
   })
 })

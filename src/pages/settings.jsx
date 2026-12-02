@@ -10,6 +10,7 @@ import Avatar from '../components/ui/Avatar'
 import PageShell from '../components/ui/PageShell'
 import TopNav from '../components/ui/TopNav'
 import Button from '../components/ui/Button'
+import { MIN_PASSWORD_LENGTH, passwordProblem } from '../lib/password'
 import SignOutButton from '../components/auth/SignOutButton'
 
 
@@ -314,7 +315,6 @@ export default function Settings({ session }) {
   )
 }
 
-const MIN_PASSWORD_LENGTH = 8
 
 function ChangePasswordForm({ email }) {
   const [currentPassword, setCurrentPassword] = useState('')
@@ -330,8 +330,9 @@ function ChangePasswordForm({ email }) {
       setMessage('Please enter your current password.')
       return
     }
-    if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      setMessage(`New password must be at least ${MIN_PASSWORD_LENGTH} characters.`)
+    const weak = passwordProblem(newPassword, 'New password')
+    if (weak) {
+      setMessage(weak)
       return
     }
     if (newPassword !== confirmPassword) {
@@ -375,7 +376,7 @@ function ChangePasswordForm({ email }) {
           onChange={(e) => setCurrentPassword(e.target.value)} />
       </label>
       <label>
-        New password (at least {MIN_PASSWORD_LENGTH} characters)
+        New password (at least {MIN_PASSWORD_LENGTH} characters, with a letter and a number)
         <input type="password" autoComplete="new-password" value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)} />
       </label>

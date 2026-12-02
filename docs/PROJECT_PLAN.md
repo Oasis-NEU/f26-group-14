@@ -177,14 +177,14 @@ Copy this block into your own log and tick it off there.
 - [x] **AUTH-05** (#6) `<RequireAuth>` guards `/sell`, `/settings`, `/profile/:id`, and `/listing/:id/edit`, and sends users back to where they were after signing in
 - [x] **AUTH-06** (#27) Sign out (the Settings button, SH-07) goes to `/`, and an expired session lands on `/signin` with "Please sign in to continue." *A race that still sent the user to `/signin` after clicking Sign out was fixed in the follow-up PR (auth-06-fix-sign-out-race).*
 - [x] **AUTH-07** (#6) Change password in Settings requires the current password
-- [ ] **AUTH-08** Turn on "Prevent use of leaked passwords" in Supabase Auth, if the plan allows it (the last open security-advisor warning)
+- [x] **AUTH-08** ~~Turn on "Prevent use of leaked passwords" in Supabase Auth, if the plan allows it (the last open security-advisor warning)~~ **Won't do (2026-12-02):** it needs Supabase Pro, and we're on Free. Recorded as an accepted risk in ADR-0005. As a partial mitigation, passwords now need 8+ characters with a letter and a digit (#36). Revisit if the project moves to Pro.
 
 **Settings page (`/settings`)**
 - [x] **SET-01** (#6) Profile: first and last name, avatar upload (`avatars` bucket, shrunk to 400px), bio, campus. *(Residence hall and grad year were dropped; see DATA-12.)* Backfill tests for SET-01 and AUTH-07 added (#23). **Still to do:** restyle onto TPL-04
-- [ ] 🚧 (set-02-03-04-settings-fields) **SET-02** Move-out date. It drives the "moving out soon" urgency badges (needs DATA-12)
-- [ ] 🚧 (set-02-03-04-settings-fields) **SET-03** Payment handles: Venmo, Zelle, payment link (shown on your listings). **Never ask for card numbers or API keys** (needs DATA-12)
-- [ ] 🚧 (set-02-03-04-settings-fields) **SET-04** Notification preferences (new-message emails, reminders). Zane's emails read these (needs DATA-12)
-- [ ] 🚧 (set-05-delete-account) **SET-05** Account: delete account. *(Sign out is in the nav)*
+- [x] **SET-02** (#30) Move-out date in Settings (`profiles.move_out_date`, DATA-12). It drives the "moving out soon" urgency badges. The form rejects a date in the past.
+- [x] **SET-03** (#30) Payment handles in Settings: Venmo, Zelle, an `https://` payment link. Shown on your listings and visible to signed-in students; checked in the form and by DB constraints. **Never ask for card numbers or API keys**
+- [x] **SET-04** (#30) Notification preferences in Settings (new-message emails, reminders; `notify_new_messages`, `notify_reminders`, default on). Zane's emails read these
+- [x] **SET-05** (#25) Account: delete account, through the `delete-account` Edge Function (ADR-0012), with the password re-checked on the server. *Deployed 2026-12-02 and verified end to end on the live site with a throwaway account. Sign out is on Settings (#27, #31).*
 
 **Home page (`/`)**
 - [ ] **HOME-01** Signed-out landing, copied from TPL-01
@@ -195,7 +195,7 @@ Copy this block into your own log and tick it off there.
 - [x] **OPS-02** (#20) Env vars in Vercel (`vercel:env`) for preview and production. *`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` set 2026-12-02; the token is renewed every 180 days (next: ~late May 2027).*
 - [x] **OPS-03** (#16) Create `vercel.json` with the SPA rewrite so deep links like `/feed` and `/listing/7` don't 404 (Zane adds headers to it in SEC-02)
 - [x] **OPS-04** (#15) GitHub Action that runs `npm ci`, `npm run lint`, and `npm run build` on every PR. `npm test` was added once OPS-05 (#12) landed.
-- [ ] **OPS-08** Protect `main` on GitHub: require a PR, 1 approval, and green CI; no direct pushes ([branches-and-prs.md](workflow/branches-and-prs.md))
+- [x] **OPS-08** Protect `main` on GitHub. *Set 2026-12-02, by team choice: a PR can merge only when the `lint-and-build` check passes; no approval is required; direct pushes stay allowed (repo admins bypass the rule, and everyone is an admin); force-pushes and deleting `main` are blocked. This is looser than [branches-and-prs.md](workflow/branches-and-prs.md) (PR + 1 approval, no direct pushes). Undo or tighten it under GitHub → Settings → Branches.*
 - [x] **OPS-09** (#17) Ignore every env-style file (`*.env`, `.env.*`, keeping `.env.example`) and `.vercel`, and stop tracking the empty `supabase.env` committed in 821fcef, so a key pasted into it can't reach the public repo
 - [ ] **OPS-07** Production deploy on a custom domain (for example, `huskyexchange.app`, the domain used for email). Add the production URL to Supabase Auth's allowed redirect URLs
 - [x] **SEC-08** *(from Austin)* (#18) The listing page shows safety tips, and the Terms and fraud-prevention page is at `/terms`: in-person payment only, meet in public campus spots, never prepay, common scams

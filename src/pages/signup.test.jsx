@@ -1,6 +1,6 @@
 // AUTH-02 (TEST-01 backfill): the sign-up form.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import SignUp from './signup'
@@ -22,8 +22,8 @@ const VALID = {
   lastName: 'Husky',
   campus: 'Boston',
   email: 'paws@northeastern.edu',
-  password: 'goodpassword',
-  confirm: 'goodpassword',
+  password: 'goodpass123',
+  confirm: 'goodpass123',
 }
 
 // Fills in the form (any field set to '' is left empty) and clicks "Create account".
@@ -58,6 +58,12 @@ describe('Sign up', () => {
       expect(mock.supabase.auth.signUp).not.toHaveBeenCalled()
     })
 
+    it('rejects a password without a number (Supabase requires letters and digits)', async () => {
+      await fillAndSubmit({ password: 'abcdefgh', confirm: 'abcdefgh' })
+      expect(screen.getByText('Password must include at least one letter and one number.')).toBeInTheDocument()
+      expect(mock.supabase.auth.signUp).not.toHaveBeenCalled()
+    })
+
     it("rejects passwords that don't match", async () => {
       await fillAndSubmit({ confirm: 'differentpassword' })
       expect(screen.getByText("Passwords don't match.")).toBeInTheDocument()
@@ -76,7 +82,7 @@ describe('Sign up', () => {
     expect(mock.supabase.auth.signUp).toHaveBeenCalledTimes(1)
     expect(mock.supabase.auth.signUp).toHaveBeenCalledWith({
       email: 'paws@northeastern.edu',
-      password: 'goodpassword',
+      password: 'goodpass123',
       options: { data: { first_name: 'Paws', last_name: 'Husky', campus: 'Boston' } },
     })
   })
@@ -100,5 +106,20 @@ describe('Sign up', () => {
     await fillAndSubmit()
     expect(await screen.findByText(/already exists/i)).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Verify your email' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Sign up top bar', () => {
+  // You're already on Sign up, so the top-right button offers the OTHER page: Sign in.
+  it('top-right button says "Sign in" and goes to /signin', () => {
+    render(
+      <MemoryRouter>
+        <SignUp />
+      </MemoryRouter>,
+    )
+
+    const topRight = within(document.querySelector('.topbar')).getByRole('link')
+    expect(topRight).toHaveTextContent('Sign in')
+    expect(topRight).toHaveAttribute('href', '/signin')
   })
 })
