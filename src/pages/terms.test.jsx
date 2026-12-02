@@ -1,9 +1,18 @@
 // SEC-08: smoke test for the Terms page. It must always show the two safety rules
 // that protect buyers: pay in person only, and never prepay.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import Terms from './terms'
+
+// DS-03: TopNav now shows Austin's account menu (ProfileMenu), which loads the user's name from
+// Supabase. Use the shared fake Supabase so this test never needs a real database or a .env.
+const mock = vi.hoisted(() => ({ supabase: null }))
+vi.mock('../lib/supabase', async () => {
+  const { createSupabaseMock } = await import('../test/supabaseMock')
+  mock.supabase = createSupabaseMock()
+  return { supabase: mock.supabase }
+})
 
 // Terms uses TopNav and Link, so it needs a router around it.
 function renderTerms(session) {

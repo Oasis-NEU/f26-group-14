@@ -9,7 +9,7 @@ import Button from '../components/ui/Button'
 export default function Terms({ session }) {
   return (
     <PageShell variant="gradient">
-      <TopNav profileHref={session ? `/profile/${session.user.id}` : '/signin'} />
+      <TopNav session={session} />
 
       {/* <main> marks the page's main content, so screen-reader users can jump straight to it. */}
       <main>

@@ -23,6 +23,10 @@ vi.mock('../lib/shrinkImage', () => ({
   shrinkImage: vi.fn(async (file) => file),
 }))
 
+// DS-03: the nav's account menu (ProfileMenu) runs its own profiles query. These tests check
+// Settings' queries only, so swap the menu for an empty stand-in that queries nothing.
+vi.mock('../components/ui/ProfileMenu', () => ({ default: () => null }))
+
 const USER_ID = 'user-123'
 const EMAIL = 'husky@northeastern.edu'
 const session = { user: { id: USER_ID, email: EMAIL } }
