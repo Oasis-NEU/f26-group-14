@@ -194,7 +194,7 @@ Copy this block into your own log and tick it off there.
 - [x] **OPS-01** (#20) Finalize ADR-0003. Link the repo to Vercel and turn on a preview deploy for every PR. *Deploys run from GitHub Actions (`deploy.yml`); production is live at https://huskyexchange.vercel.app.*
 - [x] **OPS-02** (#20) Env vars in Vercel (`vercel:env`) for preview and production. *`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` set 2026-12-02; the token is renewed every 180 days (next: ~late May 2027).*
 - [x] **OPS-03** (#16) Create `vercel.json` with the SPA rewrite so deep links like `/feed` and `/listing/7` don't 404 (Zane adds headers to it in SEC-02)
-- [x] **OPS-04** (#15) GitHub Action that runs `npm ci`, `npm run lint`, and `npm run build` on every PR (add `npm test` once OPS-05 lands)
+- [x] **OPS-04** (#15) GitHub Action that runs `npm ci`, `npm run lint`, and `npm run build` on every PR. `npm test` was added once OPS-05 (#12) landed.
 - [ ] **OPS-08** Protect `main` on GitHub: require a PR, 1 approval, and green CI; no direct pushes ([branches-and-prs.md](workflow/branches-and-prs.md))
 - [x] **OPS-09** (#17) Ignore every env-style file (`*.env`, `.env.*`, keeping `.env.example`) and `.vercel`, and stop tracking the empty `supabase.env` committed in 821fcef, so a key pasted into it can't reach the public repo
 - [ ] **OPS-07** Production deploy on a custom domain (for example, `huskyexchange.app`, the domain used for email). Add the production URL to Supabase Auth's allowed redirect URLs
