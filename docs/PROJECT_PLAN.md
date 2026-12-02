@@ -171,33 +171,34 @@ Copy this block into your own log and tick it off there.
 > **Sign-in and the Settings profile are already built** (see the revised ADR-0005). Please review and restyle them rather than rebuild. Your biggest open items are deploy (OPS-\*), Home, and the rest of Settings.
 
 **Sign-in and sessions** *(from Austin)*
-- [ ] **AUTH-01** Review the revised ADR-0005 (email and password, plus a 6-digit code to verify the email once) and mark it Accepted, or push back
-- [x] **AUTH-02** (#6) `/signin` (email and password), `/signup` (name, campus, email, password → code), `/reset-password` (email → code → new password). The shared code step is `src/components/auth/VerifyCodeForm.jsx`. **Still to do:** restyle onto TPL-04, plus tests (TEST-01)
-- [ ] **AUTH-04** (partial) The session lives in `App.jsx` and is passed to pages as a prop. **Still to do:** move it into an `AuthProvider` and a `useSession()` hook in `src/lib/auth.jsx`, subscribed to `onAuthStateChange`
+- [x] **AUTH-01** (#19) Review the revised ADR-0005 (email and password, plus a 6-digit code to verify the email once) and mark it Accepted, or push back. *Accepted 2026-12-02, with its known limits recorded.*
+- [x] **AUTH-02** (#6) `/signin` (email and password), `/signup` (name, campus, email, password → code), `/reset-password` (email → code → new password). The shared code step is `src/components/auth/VerifyCodeForm.jsx`. Backfill tests added (#24). **Still to do:** restyle onto TPL-04
+- [ ] **AUTH-04** (partial) `AuthProvider` and `useSession()` are built in `src/lib/auth.jsx` with tests (#21), but nothing uses them yet. **Still to do (after #10 and #13 merge):** wrap `<App />` in `main.jsx`, delete `App.jsx`'s own session state, and switch pages from the `session` prop to `useSession()`. Original task: move it into an `AuthProvider` and a `useSession()` hook in `src/lib/auth.jsx`, subscribed to `onAuthStateChange`
 - [x] **AUTH-05** (#6) `<RequireAuth>` guards `/sell`, `/settings`, `/profile/:id`, and `/listing/:id/edit`, and sends users back to where they were after signing in
-- [ ] **AUTH-06** (partial) Sign out works (nav button). **Still to do:** go to `/` after signing out, and handle expired sessions gracefully
+- [ ] 🚧 (auth-06-sign-out-home) **AUTH-06** Sign out works (Settings button, SH-07). **Still to do:** go to `/` after signing out, and handle expired sessions gracefully
 - [x] **AUTH-07** (#6) Change password in Settings requires the current password
 - [ ] **AUTH-08** Turn on "Prevent use of leaked passwords" in Supabase Auth, if the plan allows it (the last open security-advisor warning)
 
 **Settings page (`/settings`)**
-- [x] **SET-01** (#6) Profile: first and last name, avatar upload (`avatars` bucket, shrunk to 400px), bio, campus. *(Residence hall and grad year were dropped; see DATA-12.)* **Still to do:** restyle onto TPL-04
+- [x] **SET-01** (#6) Profile: first and last name, avatar upload (`avatars` bucket, shrunk to 400px), bio, campus. *(Residence hall and grad year were dropped; see DATA-12.)* Backfill tests for SET-01 and AUTH-07 added (#23). **Still to do:** restyle onto TPL-04
 - [ ] **SET-02** Move-out date. It drives the "moving out soon" urgency badges (needs DATA-12)
 - [ ] **SET-03** Payment handles: Venmo, Zelle, payment link (shown on your listings). **Never ask for card numbers or API keys** (needs DATA-12)
 - [ ] **SET-04** Notification preferences (new-message emails, reminders). Zane's emails read these (needs DATA-12)
-- [ ] **SET-05** Account: delete account. *(Sign out is in the nav)*
+- [ ] 🚧 (set-05-delete-account) **SET-05** Account: delete account. *(Sign out is in the nav)*
 
 **Home page (`/`)**
 - [ ] **HOME-01** Signed-out landing, copied from TPL-01
 - [ ] **HOME-02** Signed-in home: recent listings from your campus (reuse Sanket's feed helpers) and a "moving out soon" strip once DATA-12 exists
 
 **Deploy and CI** *(from Austin)*
-- [ ] **OPS-01** Finalize ADR-0003. Link the repo to Vercel and turn on a preview deploy for every PR
-- [ ] **OPS-02** Env vars in Vercel (`vercel:env`) for preview and production
-- [ ] **OPS-03** Create `vercel.json` with the SPA rewrite so deep links like `/feed` and `/listing/7` don't 404 (Zane adds headers to it in SEC-02)
-- [ ] **OPS-04** GitHub Action that runs `npm ci`, `npm run lint`, and `npm run build` on every PR (add `npm test` once OPS-05 lands)
+- [x] **OPS-01** (#20) Finalize ADR-0003. Link the repo to Vercel and turn on a preview deploy for every PR. *Deploys run from GitHub Actions (`deploy.yml`); production is live at https://huskyexchange.vercel.app.*
+- [x] **OPS-02** (#20) Env vars in Vercel (`vercel:env`) for preview and production. *`VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` set 2026-12-02; the token is renewed every 180 days (next: ~late May 2027).*
+- [x] **OPS-03** (#16) Create `vercel.json` with the SPA rewrite so deep links like `/feed` and `/listing/7` don't 404 (Zane adds headers to it in SEC-02)
+- [x] **OPS-04** (#15) GitHub Action that runs `npm ci`, `npm run lint`, and `npm run build` on every PR. `npm test` was added once OPS-05 (#12) landed.
 - [ ] **OPS-08** Protect `main` on GitHub: require a PR, 1 approval, and green CI; no direct pushes ([branches-and-prs.md](workflow/branches-and-prs.md))
+- [x] **OPS-09** (#17) Ignore every env-style file (`*.env`, `.env.*`, keeping `.env.example`) and `.vercel`, and stop tracking the empty `supabase.env` committed in 821fcef, so a key pasted into it can't reach the public repo
 - [ ] **OPS-07** Production deploy on a custom domain (for example, `huskyexchange.app`, the domain used for email). Add the production URL to Supabase Auth's allowed redirect URLs
-- [ ] **SEC-08** *(from Austin)* (partial) The listing page already shows safety tips. **Still to do:** a Terms and fraud-prevention page: in-person payment only, meet in public campus spots, never prepay, common scams
+- [x] **SEC-08** *(from Austin)* (#18) The listing page shows safety tips, and the Terms and fraud-prevention page is at `/terms`: in-person payment only, meet in public campus spots, never prepay, common scams
 
 ---
 

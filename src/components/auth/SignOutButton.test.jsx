@@ -1,4 +1,5 @@
 // SH-07: Austin's new nav (d053ca6) dropped the only Sign out button, so nobody could sign out.
+// AUTH-06: after signing out, the user lands on Home (/), not the sign-in page.
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -17,20 +18,20 @@ function renderOnSettings() {
     <MemoryRouter initialEntries={['/settings']}>
       <Routes>
         <Route path="/settings" element={<SignOutButton />} />
-        <Route path="/signin" element={<h1>Sign in page</h1>} />
+        <Route path="/" element={<h1>Home page</h1>} />
       </Routes>
     </MemoryRouter>,
   )
 }
 
 describe('SignOutButton', () => {
-  it('signs the user out and goes to the sign-in page', async () => {
+  it('signs the user out and goes to Home', async () => {
     renderOnSettings()
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
 
     expect(mock.supabase.auth.signOut).toHaveBeenCalledTimes(1)
-    expect(await screen.findByRole('heading', { name: 'Sign in page' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Home page' })).toBeInTheDocument()
   })
 
   it('stays put and shows the error if signing out fails', async () => {
@@ -40,6 +41,6 @@ describe('SignOutButton', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
 
     expect(await screen.findByText('Network error')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Sign in page' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Home page' })).not.toBeInTheDocument()
   })
 })
