@@ -325,3 +325,43 @@ Deno.test('the password never appears in the logs', async () => {
   assertEquals(lines.length > 0 && lines2.length > 0, true)
   assertEquals([...lines, ...lines2].some((line) => line.includes(GOOD_PASSWORD)), false)
 })
+
+// ---------- Safety caps on listing files ----------
+
+Deno.test('folders nested deeper than MAX_DEPTH stop everything with 500, and nothing is deleted', async () => {
+  // A path MAX_DEPTH + 2 folders deep, e.g. <uid>/a/a/a/a/a/a/deep.jpg
+  const deep = `${ALICE}/${Array(MAX_DEPTH + 2).fill('a').join('/')}/deep.jpg`
+  const { deps, deletedUsers, buckets } = makeDeps({
+    buckets: { 'avatars': [`${ALICE}/avatar`], 'listing-photos': [deep] },
+  })
+  const res = await handleRequest(post(), deps)
+
+  assertEquals(res.status, 500)
+  assertEquals(deletedUsers, [])
+  // Not even the avatar in the OTHER bucket was removed: we list everything before deleting anything.
+  assertEquals(buckets['avatars'].removeCalls, [])
+  assertEquals(buckets['listing-photos'].removeCalls, [])
+})
+
+Deno.test('more than MAX_FILES files stops everything with 500, and nothing is deleted', async () => {
+  const tooMany = Array.from({ length: MAX_FILES + 1 }, (_, i) => `${ALICE}/p-${String(i).padStart(5, '0')}.jpg`)
+  const { deps, deletedUsers, buckets } = makeDeps({
+    buckets: { 'avatars': [`${ALICE}/avatar`], 'listing-photos': tooMany },
+  })
+  const res = await handleRequest(post(), deps)
+
+  assertEquals(res.status, 500)
+  assertEquals(deletedUsers, [])
+  assertEquals(buckets['avatars'].removeCalls, [])
+  assertEquals(buckets['listing-photos'].removeCalls, [])
+})
+
+Deno.test('exactly MAX_DEPTH levels of folders is still allowed', async () => {
+  const deepest = `${ALICE}/${Array(MAX_DEPTH).fill('a').join('/')}/ok.jpg`
+  const { deps, deletedUsers, buckets } = makeDeps({ buckets: { 'listing-photos': [deepest] } })
+  const res = await handleRequest(post(), deps)
+
+  assertEquals(res.status, 200)
+  assertEquals(deletedUsers, [ALICE])
+  assertEquals(buckets['listing-photos'].files.size, 0)
+})

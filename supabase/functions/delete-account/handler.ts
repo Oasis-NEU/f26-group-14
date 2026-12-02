@@ -12,6 +12,8 @@
 //      The body is used ONLY for the password; the user id and email still come from the token.
 //   3. Delete that user's files in the `avatars` and `listing-photos` storage buckets.
 //      Files live in a folder named after the user id, e.g. listing-photos/<uid>/desk.jpg.
+//      We LIST the files in every bucket first and only then start deleting, so if listing fails
+//      (or hits a safety cap) nothing at all has been deleted yet.
 //   4. Delete the user from Supabase Auth. Their `profiles` row and all their `listings` rows
 //      are removed by the database itself, because both tables use `on delete cascade`
 //      (see supabase/migrations/20261031021300_listings.sql and 20261031140700_profiles.sql).
@@ -22,6 +24,12 @@
 
 export const BUCKETS = ['avatars', 'listing-photos']
 const PAGE_SIZE = 100
+
+// Safety caps for listing a user's files. Our app only makes flat folders (<uid>/photo.jpg) with a
+// few dozen files, so hitting either cap means something is very wrong. Then we stop, delete
+// NOTHING, and return 500, instead of looping for a very long time on Supabase's servers.
+export const MAX_DEPTH = 5 // how many sub-folders deep we'll look inside <uid>/
+export const MAX_FILES = 5000 // how many files in total (across both buckets) we'll delete
 
 // Lets the browser call this function from our website. The login token travels in the
 // Authorization header (not a cookie), so another site can't use it on the user's behalf.
@@ -135,13 +143,22 @@ export async function handleRequest(req: Request, deps: Deps): Promise<Response>
 export async function deleteAccountData(admin: AdminClient, userId: string): Promise<void> {
   if (!UUID.test(userId)) throw new Error('refusing to delete: user id is not a UUID')
 
+  // First pass: list every file in every bucket. Nothing is deleted yet.
+  // `counter` is shared, so MAX_FILES counts the files in all buckets together.
+  const counter = { files: 0 }
+  const toDelete: Array<{ bucket: string; paths: string[] }> = []
   for (const bucket of BUCKETS) {
-    const paths = await listAllFiles(admin.storage.from(bucket), userId)
+    const paths = await listAllFiles(admin.storage.from(bucket), userId, 0, counter)
 
     // Extra safety: every path must be inside this user's own folder.
     const outside = paths.filter((path) => !path.startsWith(`${userId}/`))
     if (outside.length > 0) throw new Error(`refusing to delete files outside ${bucket}/${userId}/`)
 
+    toDelete.push({ bucket, paths })
+  }
+
+  // Second pass: remove the files, up to 100 paths per request.
+  for (const { bucket, paths } of toDelete) {
     for (let i = 0; i < paths.length; i += PAGE_SIZE) {
       const { error } = await admin.storage.from(bucket).remove(paths.slice(i, i + PAGE_SIZE))
       if (error) throw new Error(`removing files from ${bucket}: ${error.message}`)
@@ -156,7 +173,16 @@ export async function deleteAccountData(admin: AdminClient, userId: string): Pro
 // Storage's list() returns one folder level, at most `limit` items at a time.
 // Items with id === null are sub-folders, so we look inside those too.
 // We collect every path first and delete afterwards, so deleting can't shift the pages we read.
-async function listAllFiles(bucket: BucketApi, folder: string): Promise<string[]> {
+//   depth   - 0 for <uid>/ itself, 1 for <uid>/sub/, and so on (capped at MAX_DEPTH)
+//   counter - files found so far, shared across all buckets (capped at MAX_FILES)
+// Going over either cap throws, which makes the whole request a 500 before anything is deleted.
+async function listAllFiles(
+  bucket: BucketApi,
+  folder: string,
+  depth: number,
+  counter: { files: number },
+): Promise<string[]> {
+  if (depth > MAX_DEPTH) throw new Error(`folders are nested more than ${MAX_DEPTH} deep`)
   const files: string[] = []
   for (let offset = 0; ; offset += PAGE_SIZE) {
     const { data, error } = await bucket.list(folder, { limit: PAGE_SIZE, offset })
@@ -165,8 +191,13 @@ async function listAllFiles(bucket: BucketApi, folder: string): Promise<string[]
 
     for (const item of items) {
       const path = `${folder}/${item.name}`
-      if (item.id === null) files.push(...(await listAllFiles(bucket, path)))
-      else files.push(path)
+      if (item.id === null) {
+        files.push(...(await listAllFiles(bucket, path, depth + 1, counter)))
+      } else {
+        counter.files += 1
+        if (counter.files > MAX_FILES) throw new Error(`more than ${MAX_FILES} files to delete`)
+        files.push(path)
+      }
     }
     if (items.length < PAGE_SIZE) return files
   }
