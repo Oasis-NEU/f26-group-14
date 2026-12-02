@@ -32,6 +32,25 @@ function renderAsGuest() {
   )
 }
 
+describe('Home, signed out, in demo mode (npm run demo)', () => {
+  // VITE_DEMO_MODE is set by scripts/demo.js. Normal builds never set it.
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('shows the demo onboarding instead of the landing page', () => {
+    vi.stubEnv('VITE_DEMO_MODE', 'true')
+    renderAsGuest()
+    expect(screen.getByRole('button', { name: 'Sign in to the demo' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Get started' })).not.toBeInTheDocument()
+  })
+
+  it('shows the normal landing page when demo mode is off', () => {
+    vi.stubEnv('VITE_DEMO_MODE', '')
+    renderAsGuest()
+    expect(screen.getByRole('link', { name: 'Get started' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sign in to the demo' })).not.toBeInTheDocument()
+  })
+})
+
 describe('Home, signed out (HOME-01)', () => {
   it('shows the HuskyExchange hero and tagline', () => {
     renderAsGuest()
