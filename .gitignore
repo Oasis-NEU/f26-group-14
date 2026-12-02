@@ -33,3 +33,5 @@ dist-ssr
 *.sln
 *.sw?
 .env
+# Playwright MCP screenshots and page snapshots
+.playwright-mcp/
