@@ -67,6 +67,10 @@ describe('Settings: profile (SET-01)', () => {
   it('saves the exact payload, turning a blank last name and a blank campus into null', async () => {
     const user = userEvent.setup()
     await renderSettings()
+    // Loading the page already called from('profiles') and eq('id', ...). Forget those calls,
+    // so the checks below can only be satisfied by the SAVE.
+    mock.supabase.from.mockClear()
+    mock.supabase.query.eq.mockClear()
 
     const firstName = screen.getByLabelText('First name')
     await user.clear(firstName)
@@ -90,6 +94,7 @@ describe('Settings: profile (SET-01)', () => {
       avatar_url: null,
     })
     expect(mock.supabase.query.eq).toHaveBeenCalledWith('id', USER_ID)
+    expect(mock.supabase.query.eq).toHaveBeenCalledTimes(1)
   })
 
   it('uploads a new picture to avatars/<uid>/avatar with upsert', async () => {
