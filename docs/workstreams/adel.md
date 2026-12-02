@@ -33,6 +33,13 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Next / blocked on:** ...
 ```
 
+### 2026-12-02 — Wire AuthProvider and useSession into the app (AUTH-04)
+- **Did:** Wrapped `<App />` in `<AuthProvider>` (inside `<BrowserRouter>`) in `main.jsx` and deleted `App.jsx`'s own `getSession` / `onAuthStateChange`, so there's one subscription and one source of truth. `App.jsx` now reads `useSession()` only for the "already signed in" redirects on `/signin` and `/signup`. `RequireAuth`, `TopNav`, `ProfileMenu`, `ListingForm` and the pages (home, feed, orders, settings, listing, editlisting, profile, mylistings) read `useSession()` instead of a `session` prop; Sell and Terms no longer need the session at all (TopNav reads it). Behaviour is unchanged: no new queries for guests, same explicit columns.
+- **Files:** `src/main.jsx`, `src/App.jsx`, `src/lib/auth.jsx` (exports `AuthContext` for tests), `src/components/auth/RequireAuth.jsx`, `src/components/ui/TopNav.jsx`, `src/components/ui/ProfileMenu.jsx`, `src/components/listings/ListingForm.jsx`, `src/pages/*.jsx`; tests: new `src/test/renderWithSession.jsx` and `src/App.test.jsx`, plus page and component tests switched to the helper.
+- **Verified:** the new App test "subscribes to auth changes once" failed before the wiring (called 2 times) and passes after. `npm test` 176/176 (173 on main + 3 new), `npm run lint` and `npm run build` pass. `getSession` / `onAuthStateChange` are called only in `src/lib/auth.jsx`. Not yet checked in a browser or on a preview deploy.
+- **Decisions:** none new; ADR-0005 updated.
+- **Next / blocked on:** open the PR (needs Austin, plus Zane because it touches sessions), run `/security-review`, check sign-in / sign-out / an expired session on the preview deploy. CLAUDE.md's Layout still says App.jsx holds the session; update it with `claude-md-management:revise-claude-md`.
+
 ### 2026-12-02 — Move-out date, payment handles, and email preferences in Settings (SET-02, SET-03, SET-04)
 - **Did:** Added a move-out date, a "Payment handles" section (Venmo, Zelle, an https:// payment link; it says they're visible to signed-in students and warns against entering card or bank details), and two email checkboxes to Settings. They're saved by the same "Save changes" button as the profile. Validation is in a new pure helper, `src/lib/profileValidation.js`, which matches the DATA-12 check constraints. Errors now show as `role="alert"`, and "Saved!" as `role="status"`. The profile update stays inline (no `src/lib/profiles.js` helper yet; that's Sanket's DATA-08).
 - **Files:** `src/pages/settings.jsx`, `src/pages/settings.test.jsx`, `src/lib/profileValidation.js`, `src/lib/profileValidation.test.js`

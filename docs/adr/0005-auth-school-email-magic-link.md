@@ -30,14 +30,14 @@ Option 2, built on Supabase Auth:
 - Email templates (Confirm signup, Reset Password) contain **only a code, no links**. That avoids Outlook's link scanner and looks less like phishing.
 - **The domain is enforced on the server** with the "before user created" auth hook `public.restrict_to_northeastern`. It rejects any email that doesn't end in `@northeastern.edu`, including a missing email. The check in the form is only for UX.
 - Auth emails go through custom SMTP, moving from Gmail to Resend at `mail.huskyexchange.app` (MAIL-02, MAIL-03). Update this line when MAIL-03 lands.
-- **Sign out** calls `supabase.auth.signOut()`, and `App.jsx` hears the change through `onAuthStateChange` and clears the session everywhere. **Target (AUTH-06):** afterwards, go to `/`. **Today:** `main` (`d053ca6`) has no sign-out control. The restored button, `src/components/auth/SignOutButton.jsx` (SH-07, #13, merged into `ops-05-vitest`), goes to `/signin`. AUTH-06 changes that to `/` once #13 reaches `main`.
+- **Sign out** calls `supabase.auth.signOut()`, and `<AuthProvider>` (`src/lib/auth.jsx`) hears the change through `onAuthStateChange` and clears the session everywhere. **Target (AUTH-06):** afterwards, go to `/`. **Today:** `main` (`d053ca6`) has no sign-out control. The restored button, `src/components/auth/SignOutButton.jsx` (SH-07, #13, merged into `ops-05-vitest`), goes to `/signin`. AUTH-06 changes that to `/` once #13 reaches `main`.
 
 ## Consequences
 
 - We store password hashes (Supabase handles this) and support resets.
 - Still needs working email **once per account**, plus for resets. Until Resend is verified, new students can't finish signing up. For testing, create auto-confirmed users in the Supabase dashboard.
 - The change-password check happens in the browser, so it stops someone using an unlocked laptop but not someone with a stolen session token. Supabase's "Secure password change" setting can enforce it on the server once email works.
-- `<RequireAuth>` guards the login-only pages and sends users back where they were after signing in (AUTH-05). The session currently lives in `App.jsx`; moving it into `useSession()` is AUTH-04. The server-side hook is Sanket's (AUTH-03).
+- `<RequireAuth>` guards the login-only pages and sends users back where they were after signing in (AUTH-05). The session lives in `<AuthProvider>` (`src/lib/auth.jsx`, AUTH-04), which wraps `<App />` in `src/main.jsx`. It is the only code that calls `getSession()` and `onAuthStateChange()`; `RequireAuth`, the nav and every page read `{ session, loading }` with `useSession()` instead of getting a `session` prop. The server-side hook is Sanket's (AUTH-03).
 - A student who loses access to their school inbox can still sign in with their password, but can't reset it.
 - **Delete account** (Settings, SET-05, PR #25) goes through the `delete-account` Edge Function, because only the service-role key can delete a login. It deletes whoever owns the JWT, never an id from the request ([ADR-0012](0012-delete-account-edge-function.md)).
 
