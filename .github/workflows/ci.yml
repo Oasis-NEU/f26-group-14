@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Cancel an older run on the same PR, but never on main, so every merge gets its own green check.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      # Pinned to exact commits (a tag can be moved; a commit SHA can't).
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          # Same major version as local development (node -v → v22.18 on Adel's machine), so CI matches.
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      # TODO: add `- run: npm test` here once OPS-05 (Vitest) is merged.
+      - run: npm run build

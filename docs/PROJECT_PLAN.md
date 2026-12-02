@@ -193,8 +193,8 @@ Copy this block into your own log and tick it off there.
 **Deploy and CI** *(from Austin)*
 - [ ] **OPS-01** Finalize ADR-0003. Link the repo to Vercel and turn on a preview deploy for every PR
 - [ ] **OPS-02** Env vars in Vercel (`vercel:env`) for preview and production
-- [ ] **OPS-03** Create `vercel.json` with the SPA rewrite so deep links like `/feed` and `/listing/7` don't 404 (Zane adds headers to it in SEC-02)
-- [ ] **OPS-04** GitHub Action that runs `npm ci`, `npm run lint`, and `npm run build` on every PR (add `npm test` once OPS-05 lands)
+- [ ] 🚧 (ops-03-spa-rewrite) **OPS-03** Create `vercel.json` with the SPA rewrite so deep links like `/feed` and `/listing/7` don't 404 (Zane adds headers to it in SEC-02)
+- [ ] 🚧 (ops-04-ci) **OPS-04** GitHub Action that runs `npm ci`, `npm run lint`, and `npm run build` on every PR (add `npm test` once OPS-05 lands)
 - [ ] **OPS-08** Protect `main` on GitHub: require a PR, 1 approval, and green CI; no direct pushes ([branches-and-prs.md](workflow/branches-and-prs.md))
 - [ ] **OPS-07** Production deploy on a custom domain (for example, `huskyexchange.app`, the domain used for email). Add the production URL to Supabase Auth's allowed redirect URLs
 - [ ] **SEC-08** *(from Austin)* (partial) The listing page already shows safety tips. **Still to do:** a Terms and fraud-prevention page: in-person payment only, meet in public campus spots, never prepay, common scams
