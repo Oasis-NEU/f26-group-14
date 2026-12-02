@@ -5,7 +5,8 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // dist and .vercel hold built, minified code; .claude/worktrees holds whole copies of the repo.
+  globalIgnores(['dist', '.vercel', '.claude']),
   {
     files: ['**/*.{js,jsx}'],
     ignores: ['server/**'],
