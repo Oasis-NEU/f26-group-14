@@ -332,7 +332,8 @@ function DeleteAccountSection() {
       <p className="form-help" style={{ marginBottom: 16 }}>
         Permanently delete your account, profile, listings, and photos.
       </p>
-      <Button variant="outline" onClick={openConfirm} style={DANGER_BUTTON_STYLE}>
+      {/* TODO(Austin): danger button variant. Uses the shared outline style until it exists. */}
+      <Button variant="outline" onClick={openConfirm}>
         Delete account
       </Button>
 
@@ -375,6 +376,3 @@ function DeleteAccountSection() {
     </section>
   )
 }
-
-// A red outline so the button reads as "destructive". Inline so App.css stays untouched.
-const DANGER_BUTTON_STYLE = { borderColor: '#ff8a8a', color: '#ffb3b3' }

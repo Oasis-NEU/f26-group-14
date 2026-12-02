@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event'
 import ConfirmDialog from './ConfirmDialog'
 
 // A tiny page with one button that opens the dialog, like Settings does.
-function Harness({ onConfirm = vi.fn(), busy = false, error = '', confirmDisabled = false }) {
+function Harness({ onConfirm = vi.fn(), busy = false, error = '', confirmDisabled = false, danger = false }) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -21,6 +21,7 @@ function Harness({ onConfirm = vi.fn(), busy = false, error = '', confirmDisable
         busy={busy}
         error={error}
         confirmDisabled={confirmDisabled}
+        danger={danger}
       >
         <p>This can't be undone.</p>
       </ConfirmDialog>
@@ -87,6 +88,16 @@ describe('ConfirmDialog', () => {
     expect(confirm).toBeDisabled()
     await userEvent.click(confirm)
     expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('a danger dialog uses the shared outline button with no one-off inline colours', async () => {
+    render(<Harness danger />)
+    await userEvent.click(screen.getByRole('button', { name: 'Open it' }))
+
+    const confirm = screen.getByRole('button', { name: 'Yes, delete' })
+    expect(confirm).toHaveClass('btn', 'btn--outline')
+    // code-review.md: colours come from the design system, not raw hex in a component.
+    expect(confirm).not.toHaveAttribute('style')
   })
 
   it('shows an error message inside the dialog', async () => {

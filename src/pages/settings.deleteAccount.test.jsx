@@ -70,6 +70,14 @@ describe('Settings: delete account', () => {
     expect(deleteAccount).not.toHaveBeenCalled()
   })
 
+  it('the "Delete account" button uses the shared outline button with no one-off inline colours', async () => {
+    await renderSettings()
+
+    const button = screen.getByRole('button', { name: 'Delete account' })
+    expect(button).toHaveClass('btn', 'btn--outline')
+    expect(button).not.toHaveAttribute('style')
+  })
+
   it('Cancel closes the modal and does nothing', async () => {
     await renderSettings()
     await openDeleteDialog()

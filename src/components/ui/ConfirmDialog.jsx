@@ -16,7 +16,8 @@ import Button from './Button'
 //   busy         - true while the action runs; both buttons are disabled
 //   confirmDisabled - true to disable only the confirm button (e.g. until a required field is filled)
 //   error        - an error message to show inside the dialog
-//   danger       - give the confirm button a red "this is destructive" look
+//   danger       - marks the confirm button as destructive (data-danger). For now it looks like a
+//                  normal outline button; Austin will add a real danger style to Button.jsx.
 //
 // Accessibility: role="dialog" + aria-modal tell screen readers it's a pop-up. The heading
 // labels it. Focus moves to Cancel (the safe choice) when it opens, Tab and Shift+Tab always
@@ -104,7 +105,14 @@ export default function ConfirmDialog({
           <Button ref={cancelRef} variant="ghost" onClick={onCancel} disabled={busy}>
             Cancel
           </Button>
-          <Button variant="outline" onClick={onConfirm} disabled={busy || confirmDisabled} style={danger ? DANGER_STYLE : undefined}>
+          {/* TODO(Austin): danger button variant. Until then, `danger` only adds data-danger,
+              and the button uses the shared outline style with no one-off colours. */}
+          <Button
+            variant="outline"
+            onClick={onConfirm}
+            disabled={busy || confirmDisabled}
+            data-danger={danger ? 'true' : undefined}
+          >
             {busy ? busyLabel : confirmLabel}
           </Button>
         </div>
@@ -146,7 +154,8 @@ function keepTabInside(event, dialog) {
   focusable[next].focus()
 }
 
-// Inline styles (not App.css) so this new component doesn't touch the shared stylesheet.
+// Layout-only inline styles, so this new component doesn't touch the shared stylesheet.
+// The only colours come from the design tokens in src/index.css (no raw hex here).
 const BACKDROP_STYLE = {
   position: 'fixed',
   inset: 0,
@@ -154,17 +163,13 @@ const BACKDROP_STYLE = {
   display: 'grid',
   placeItems: 'center',
   padding: 16,
-  background: 'rgba(0, 0, 0, 0.6)',
+  // 60% of the --bg-top token (black), so the page behind shows through dimmed.
+  // TODO(Austin): an overlay/scrim token would be nicer here.
+  background: 'color-mix(in srgb, var(--bg-top) 60%, transparent)',
 }
 
 const PANEL_STYLE = {
   width: '100%',
   maxWidth: 440,
   background: 'var(--bg-mid)',
-}
-
-// A red outline for actions that destroy data.
-const DANGER_STYLE = {
-  borderColor: '#ff8a8a',
-  color: '#ffb3b3',
 }
