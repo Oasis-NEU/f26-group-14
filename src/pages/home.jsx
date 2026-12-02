@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
-import { pickHotDeals } from '../lib/hotDeals'
+import { movingOutWindow, pickHotDeals } from '../lib/hotDeals'
 import { formatPrice } from '../lib/formatPrice'
 import PageShell from '../components/ui/PageShell'
 import TopBar from '../components/ui/TopBar'
@@ -14,6 +14,10 @@ import ItemCard from '../components/ui/ItemCard'
 
 const RECENT_LISTINGS_TO_CHECK = 24
 const HOT_DEALS_SHOWN = 3
+const MOVING_OUT_SHOWN = 3
+
+// The listing columns Home needs. Named on purpose (never '*'), see CLAUDE.md "Gotchas".
+const LISTING_COLUMNS = 'id, title, price, photo_url, status, campus, meetup_location, created_at, gone_by'
 
 
 
@@ -46,41 +50,87 @@ function GuestLanding() {
   )
 }
 
+// Turns a 'YYYY-MM-DD' date from the database into short text like "Dec 5".
+// We build the Date from its parts so it stays on that calendar day in every time zone.
+function formatShortDate(dateString) {
+  const [year, month, day] = dateString.split('-').map(Number)
+  return new Date(year, month - 1, day).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
+// HOME-02: the signed-in home page.
+// 1. Look up the user's campus in their profile.
+// 2. Show the newest listings from that campus (or from every campus if none is set).
+// 3. Show a "Moving out soon" strip: listings from the same campus that are gone within 14 days.
 function MemberHotDeals({ session }) {
   const username =
     session?.user?.user_metadata?.first_name ||
     session?.user?.email?.split('@')[0] ||
-    '{username}'
+    'there'
+  const userId = session?.user?.id
 
+  const [campus, setCampus] = useState(null) // null means "no campus set": show every campus
   const [deals, setDeals] = useState([])
+  const [movingOut, setMovingOut] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
     let ignore = false
 
-    async function loadDeals() {
-      const { data, error } = await supabase
-        .from('listings')
-        .select('id, title, price, photo_url, status, campus, meetup_location, created_at')
-        .eq('status', 'available')
-        .order('created_at', { ascending: false })
-        .limit(RECENT_LISTINGS_TO_CHECK)
-
+    async function loadHome() {
+      // Step 1: the user's campus. maybeSingle() gives data = null (not an error) if the
+      // profile row doesn't exist yet, so a brand-new user just sees every campus.
+      const profile = await supabase.from('profiles').select('campus').eq('id', userId).maybeSingle()
       if (ignore) return
-      if (error) {
-        setError(error.message)
-      } else {
-        setDeals(pickHotDeals(data, HOT_DEALS_SHOWN))
+      if (profile.error) {
+        setError(profile.error.message)
+        setLoading(false)
+        return
       }
+      const userCampus = profile.data?.campus || null
+
+      // Step 2: the newest available listings.
+      let dealsQuery = supabase
+        .from('listings')
+        .select(LISTING_COLUMNS)
+        .eq('status', 'available')
+      // Only add the campus filter when the user has one (the same idea as feed.jsx).
+      if (userCampus) dealsQuery = dealsQuery.eq('campus', userCampus)
+      dealsQuery = dealsQuery.order('created_at', { ascending: false }).limit(RECENT_LISTINGS_TO_CHECK)
+
+      // Step 3: listings leaving soon. gone_by is the last day the seller can hand it over.
+      const { from, to } = movingOutWindow(new Date())
+      let movingQuery = supabase
+        .from('listings')
+        .select(LISTING_COLUMNS)
+        .eq('status', 'available')
+      if (userCampus) movingQuery = movingQuery.eq('campus', userCampus)
+      movingQuery = movingQuery
+        .gte('gone_by', from)
+        .lte('gone_by', to)
+        .order('gone_by', { ascending: true }) // soonest first
+        .limit(MOVING_OUT_SHOWN)
+
+      // Run both listing queries at the same time and wait for both.
+      const [dealsResult, movingResult] = await Promise.all([dealsQuery, movingQuery])
+      if (ignore) return
+
+      setCampus(userCampus)
+      if (dealsResult.error) {
+        setError(dealsResult.error.message)
+      } else {
+        setDeals(pickHotDeals(dealsResult.data, HOT_DEALS_SHOWN))
+      }
+      // The strip is a bonus: if it fails we just don't show it, the main list still works.
+      setMovingOut(movingResult.error ? [] : movingResult.data)
       setLoading(false)
     }
 
-    loadDeals()
+    loadHome()
     return () => {
       ignore = true
     }
-  }, [])
+  }, [userId])
 
   return (
     <PageShell variant="hero" decorated>
@@ -102,7 +152,7 @@ function MemberHotDeals({ session }) {
           </p>
           <div className="hero-actions">
             <Button as={Link} to="/feed" variant="primary">
-              Go to browser
+              Browse all items
             </Button>
           </div>
         </div>
@@ -112,24 +162,59 @@ function MemberHotDeals({ session }) {
         <p className="state">Loading deals...</p>
       ) : error ? (
         <p className="state">Couldn't load deals: {error}</p>
-      ) : deals.length === 0 ? (
-        <div className="state">
-          <p style={{ marginBottom: 14 }}>Nothing for sale yet. Be the first!</p>
-          <Button as={Link} to="/sell" variant="primary">Sell an item</Button>
-        </div>
       ) : (
-        <div className="hotdeals-grid">
-          {deals.map((listing) => (
-            <ItemCard
-              key={listing.id}
-              title={listing.title}
-              price={formatPrice(listing.price)}
-              description={`${listing.campus} · ${listing.meetup_location}`}
-              photoUrl={listing.photo_url}
-              to={`/listing/${listing.id}`}
-            />
-          ))}
-        </div>
+        <>
+          <section>
+            <h2 className="section-heading">
+              {campus ? `New at ${campus}` : 'New across all campuses'}
+            </h2>
+            {!campus && (
+              <p className="state" style={{ padding: 0, textAlign: 'left' }}>
+                Showing all campuses. <Link to="/settings">Set your campus in Settings</Link>
+              </p>
+            )}
+            {deals.length === 0 ? (
+              <div className="state">
+                <p style={{ marginBottom: 14 }}>
+                  {campus ? `Nothing for sale at ${campus} yet. Be the first!` : 'Nothing for sale yet. Be the first!'}
+                </p>
+                <Button as={Link} to="/sell" variant="primary">Sell an item</Button>
+              </div>
+            ) : (
+              <div className="hotdeals-grid" style={{ marginTop: 0 }}>
+                {deals.map((listing) => (
+                  <ItemCard
+                    key={listing.id}
+                    title={listing.title}
+                    price={formatPrice(listing.price)}
+                    description={`${listing.campus} · ${listing.meetup_location}`}
+                    photoUrl={listing.photo_url}
+                    to={`/listing/${listing.id}`}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Only shown when something is actually leaving soon. */}
+          {movingOut.length > 0 && (
+            <section>
+              <h2 className="section-heading">Moving out soon</h2>
+              <div className="hotdeals-grid" style={{ marginTop: 0 }}>
+                {movingOut.map((listing) => (
+                  <ItemCard
+                    key={listing.id}
+                    title={listing.title}
+                    price={formatPrice(listing.price)}
+                    description={`${listing.campus} · Gone by ${formatShortDate(listing.gone_by)}`}
+                    photoUrl={listing.photo_url}
+                    to={`/listing/${listing.id}`}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+        </>
       )}
     </PageShell>
   )

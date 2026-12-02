@@ -188,7 +188,7 @@ Copy this block into your own log and tick it off there.
 
 **Home page (`/`)**
 - [x] **HOME-01** Signed-out landing. *Built by Austin in d053ca6 (the hero, "Get started" → `/signup`, "Browse" → `/feed`, top-bar Login → `/signin`), with tests added in `src/pages/home.test.jsx` (testing.md: "signed out: shows the sign-in CTA"). TPL-01 was never made, so if Austin publishes it, Home should be re-checked against it.*
-- [ ] **HOME-02** Signed-in home: recent listings from your campus (reuse Sanket's feed helpers) and a "moving out soon" strip once DATA-12 exists
+- [ ] 🚧 (home-02-campus-hot-deals) **HOME-02** Signed-in home: recent listings from your campus (reuse Sanket's feed helpers) and a "moving out soon" strip once DATA-12 exists
 
 **Deploy and CI** *(from Austin)*
 - [x] **OPS-01** (#20) Finalize ADR-0003. Link the repo to Vercel and turn on a preview deploy for every PR. *Deploys run from GitHub Actions (`deploy.yml`); production is live at https://huskyexchange.vercel.app.*
