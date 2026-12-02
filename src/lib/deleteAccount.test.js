@@ -19,17 +19,33 @@ beforeEach(() => {
 })
 
 describe('deleteAccount', () => {
-  it('calls the delete-account Edge Function with POST and no user id', async () => {
-    await deleteAccount()
+  it('calls the delete-account Edge Function with POST, the password, and no user id', async () => {
+    await deleteAccount('my current password')
 
     expect(mock.supabase.functions.invoke).toHaveBeenCalledTimes(1)
-    // Only the method is sent. The function works out WHO to delete from the login token,
-    // so there is deliberately no body with a user id in it.
-    expect(mock.supabase.functions.invoke).toHaveBeenCalledWith('delete-account', { method: 'POST' })
+    // The body holds ONLY the password (the server checks it). The function works out WHO to
+    // delete from the login token, so there is deliberately no user id in it.
+    expect(mock.supabase.functions.invoke).toHaveBeenCalledWith('delete-account', {
+      method: 'POST',
+      body: { password: 'my current password' },
+    })
+  })
+
+  it('returns "Password is incorrect." when the server answers 403, and does not sign out', async () => {
+    const response = new Response(JSON.stringify({ error: 'Password is incorrect.' }), { status: 403 })
+    mock.supabase.functions.invoke.mockResolvedValue({
+      data: null,
+      error: { message: 'Edge Function returned a non-2xx status code', context: response },
+    })
+
+    const result = await deleteAccount('wrong password')
+
+    expect(result).toEqual({ error: { message: 'Password is incorrect.' } })
+    expect(mock.supabase.auth.signOut).not.toHaveBeenCalled()
   })
 
   it('signs out locally after a successful delete and returns no error', async () => {
-    const result = await deleteAccount()
+    const result = await deleteAccount('pw')
 
     expect(result).toEqual({ error: null })
     expect(mock.supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' })
@@ -43,7 +59,7 @@ describe('deleteAccount', () => {
       error: { message: 'Edge Function returned a non-2xx status code', context: response },
     })
 
-    const result = await deleteAccount()
+    const result = await deleteAccount('pw')
 
     expect(result).toEqual({ error: { message: 'Could not delete your account.' } })
     expect(mock.supabase.auth.signOut).not.toHaveBeenCalled()
@@ -55,7 +71,7 @@ describe('deleteAccount', () => {
       error: { message: 'Failed to send a request to the Edge Function' },
     })
 
-    const result = await deleteAccount()
+    const result = await deleteAccount('pw')
 
     expect(result).toEqual({ error: { message: 'Failed to send a request to the Edge Function' } })
     expect(mock.supabase.auth.signOut).not.toHaveBeenCalled()

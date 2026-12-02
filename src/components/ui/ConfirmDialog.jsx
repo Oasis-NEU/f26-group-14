@@ -13,6 +13,7 @@ import Button from './Button'
 //   onConfirm    - called when the confirm button is clicked
 //   onCancel     - called on Cancel or Escape
 //   busy         - true while the action runs; both buttons are disabled
+//   confirmDisabled - true to disable only the confirm button (e.g. until a required field is filled)
 //   error        - an error message to show inside the dialog
 //   danger       - give the confirm button a red "this is destructive" look
 //
@@ -28,6 +29,7 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
   busy = false,
+  confirmDisabled = false,
   error = '',
   danger = false,
 }) {
@@ -84,7 +86,7 @@ export default function ConfirmDialog({
           <Button ref={cancelRef} variant="ghost" onClick={onCancel} disabled={busy}>
             Cancel
           </Button>
-          <Button variant="outline" onClick={onConfirm} disabled={busy} style={danger ? DANGER_STYLE : undefined}>
+          <Button variant="outline" onClick={onConfirm} disabled={busy || confirmDisabled} style={danger ? DANGER_STYLE : undefined}>
             {busy ? busyLabel : confirmLabel}
           </Button>
         </div>

@@ -11,10 +11,18 @@ import { supabase } from './supabase'
 // request, and the function deletes whoever that token belongs to. So nobody can ask it to
 // delete someone else's account.
 //
+// `password` is the user's CURRENT password. The function checks it on the server before
+// deleting anything (re-authentication), so someone who finds a laptop left signed in can't
+// delete the account. A wrong password comes back as { error: { message: 'Password is incorrect.' } }.
+//
 // Returns { error: null } on success, or { error: { message } } if something went wrong.
 // On success it also signs out on this device, so the app forgets the deleted user.
-export async function deleteAccount() {
-  const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' })
+export async function deleteAccount(password) {
+  const { error } = await supabase.functions.invoke('delete-account', {
+    method: 'POST',
+    // supabase-js turns this object into JSON. Only the password goes in it.
+    body: { password },
+  })
 
   if (error) {
     return { error: { message: await readFunctionError(error) } }

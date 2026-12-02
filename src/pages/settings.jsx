@@ -281,11 +281,16 @@ function ChangePasswordForm({ email }) {
 }
 
 // SET-05: the "danger zone" at the bottom of Settings.
-// The button only OPENS a confirm pop-up. Nothing is deleted until the user clicks
-// "Delete my account" inside it. Cancel (or Escape) closes it and does nothing.
+// The button only OPENS a confirm pop-up. Nothing is deleted until the user types their
+// current password and clicks "Delete my account" inside it. Cancel (or Escape) closes it
+// and does nothing.
+//
+// The password is checked on the SERVER (supabase/functions/delete-account/handler.ts), not
+// here. Disabling the button while the box is empty is only a hint for the user.
 function DeleteAccountSection() {
   const navigate = useNavigate()
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [password, setPassword] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
 
@@ -297,6 +302,8 @@ function DeleteAccountSection() {
   function closeConfirm() {
     setConfirmOpen(false)
     setError('')
+    // Don't keep the password around once the pop-up is closed.
+    setPassword('')
   }
 
   async function handleConfirm() {
@@ -304,7 +311,7 @@ function DeleteAccountSection() {
     setError('')
 
     // The real work happens on the server (see src/lib/deleteAccount.js).
-    const { error: deleteError } = await deleteAccount()
+    const { error: deleteError } = await deleteAccount(password)
 
     if (deleteError) {
       // Stay on Settings with the pop-up open, so the user can read the message and retry.
@@ -337,6 +344,7 @@ function DeleteAccountSection() {
         onConfirm={handleConfirm}
         onCancel={closeConfirm}
         busy={deleting}
+        confirmDisabled={password === ''}
         error={error}
         danger
       >
@@ -347,6 +355,22 @@ function DeleteAccountSection() {
           <li>all your listings and their photos</li>
         </ul>
         <p><strong>This can't be undone.</strong></p>
+
+        {/* Re-authentication: prove it's really you before anything is deleted. */}
+        {/* .form-stack gives the label and box the same look as the other Settings forms. */}
+        <div className="form-stack" style={{ marginTop: 16 }}>
+          <label>
+            Current password
+            <input
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              disabled={deleting}
+            />
+          </label>
+        </div>
       </ConfirmDialog>
     </section>
   )

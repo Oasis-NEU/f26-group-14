@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event'
 import ConfirmDialog from './ConfirmDialog'
 
 // A tiny page with one button that opens the dialog, like Settings does.
-function Harness({ onConfirm = vi.fn(), busy = false, error = '' }) {
+function Harness({ onConfirm = vi.fn(), busy = false, error = '', confirmDisabled = false }) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -20,6 +20,7 @@ function Harness({ onConfirm = vi.fn(), busy = false, error = '' }) {
         onCancel={() => setOpen(false)}
         busy={busy}
         error={error}
+        confirmDisabled={confirmDisabled}
       >
         <p>This can't be undone.</p>
       </ConfirmDialog>
@@ -71,6 +72,18 @@ describe('ConfirmDialog', () => {
 
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
     const confirm = screen.getByRole('button', { name: 'Working...' })
+    expect(confirm).toBeDisabled()
+    await userEvent.click(confirm)
+    expect(onConfirm).not.toHaveBeenCalled()
+  })
+
+  it('confirmDisabled disables only the confirm button', async () => {
+    const onConfirm = vi.fn()
+    render(<Harness onConfirm={onConfirm} confirmDisabled />)
+    await userEvent.click(screen.getByRole('button', { name: 'Open it' }))
+
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled()
+    const confirm = screen.getByRole('button', { name: 'Yes, delete' })
     expect(confirm).toBeDisabled()
     await userEvent.click(confirm)
     expect(onConfirm).not.toHaveBeenCalled()
