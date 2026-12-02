@@ -29,7 +29,9 @@ export async function deleteAccount(password) {
   }
 
   // The account is gone on the server, so its session is already dead there.
-  // scope: 'local' just clears the saved session in this browser without calling the server.
+  // scope: 'local' still calls the server (POST /logout?scope=local) to end THIS session only.
+  // Because the user no longer exists, the server answers 401/403/404; supabase-js ignores
+  // those errors and always clears the saved session in this browser, which is what we want.
   await supabase.auth.signOut({ scope: 'local' })
   return { error: null }
 }
