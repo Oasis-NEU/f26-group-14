@@ -8,7 +8,12 @@
 
 ## Current focus
 
-_Next up: OPS-01 (Vercel preview deploys) and AUTH-01, then AUTH-02, AUTH-04, and AUTH-05 so the others can test signed-in pages. Build pages from Austin's templates (TPL-04 for sign-in and Settings, TPL-01 for Home)._
+_Next up (2026-12-02):_
+- _Get the seven draft PRs reviewed and merged._
+- _Link Vercel (OPS-01/02), then protect `main` (OPS-08)._
+- _Finish AUTH-06 once #13 is on `main`._
+- _Finish the AUTH-04 migration once #10 and #13 merge._
+- _Build pages from Austin's templates (TPL-04 for sign-in and Settings, TPL-01 for Home)._
 
 ## Open questions / blockers
 
@@ -26,6 +31,33 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Decisions:** ADR link, or "none"
 - **Next / blocked on:** ...
 ```
+
+### 2026-12-02 — Seven draft PRs: deploy, CI, Terms, env safety, ADRs, AuthProvider (OPS-01/03/04/09, SEC-08, AUTH-01/04)
+
+- **Did:** Overnight session with Claude. Every branch is made from `origin/main` (`d053ca6`) and opened as a **draft** PR:
+  - `ops-03-spa-rewrite`: `vercel.json` rewrite to `/index.html`, except `/assets/`, plus a test
+  - `ops-04-ci`: CI workflow (`npm ci`, lint, build), with actions pinned to commit SHAs and Dependabot for actions
+  - `sec-08-terms-page`: the `/terms` page in a `<main>` landmark, plus a smoke test
+  - `ops-09-gitignore-env` (new task): ignores `*.env`, `.env.*` and `.vercel`, and untracks `supabase.env`
+  - `auth-01-adr-0005-review`: ADR-0005 **Accepted**, with its known limits recorded; carries this log
+  - `ops-01-vercel-setup`: ADR-0003 setup section (stays Proposed until Vercel is linked)
+  - `auth-04-auth-provider`: `src/lib/auth.jsx` (`AuthProvider` and `useSession`), foundation only, not wired in yet
+- **Files:** `vercel.json`, `.github/workflows/ci.yml`, `.github/dependabot.yml`, `src/pages/terms.jsx`, `src/App.jsx` (+2), `src/lib/auth.jsx`, three test files, `.gitignore`, ADR-0003, ADR-0005, the ADR index, `PROJECT_PLAN.md` (🚧 lines), `testing.md` (an OPS-09 row)
+- **Verified:**
+  - `npm run lint` and `npm run build` pass on every branch.
+  - Each new test was seen to fail, then pass.
+  - On a local-only branch (`adel-local-preview` = `main` + all 7 branches + `ops-05-vitest`): `npm ci`, lint and build pass, and **17/17 tests** pass.
+  - All 8 routes return 200 from the dev server.
+  - 56 dry-run merges show no conflicts with each other or with teammates' open PRs (#10 already conflicts with `main` on its own).
+  - An independent code review was run, and its 5 should-fix items and 4 nits were applied.
+  - **Not done:** 390px and 1280px screenshots (no Chrome installed) and a real Vercel preview.
+- **Decisions:** ADR-0005 Accepted. No new ADRs.
+- **Next / blocked on:**
+  - Adel reviews the drafts and marks them ready.
+  - The manual steps: OPS-01/02 Vercel, OPS-08 branch protection, AUTH-08.
+  - Approve adding `/terms` to CLAUDE.md's routes.
+  - AUTH-06 waits for #13 to reach `main`; the AUTH-04 follow-up waits for #10 and #13.
+  - Not touched, because teammates' open branches rewrite these files: the HOME-02 campus filter and the Home loading flicker (#10 and DS-03 rewrite `home.jsx` and `App.jsx`).
 
 ### 2026-12-01 — ADR-0005 review, Home check, and setup checklists (AUTH-01, HOME-01/02, OPS-01/02/07/08, AUTH-08)
 
@@ -54,14 +86,13 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Decisions:** none. CI needs no GitHub secrets, because the build succeeds without `.env`.
 - **Next / blocked on:** review, push, and open three PRs. Ask Austin where to link `/terms` (TopNav's links are hardcoded). Add the `vercel.json` test, the Terms smoke test, and `npm test` in CI once OPS-05 merges.
 
-### 2026-11-01 — Started sign-out redirect (AUTH-06)
+### 2026-11-01 to 2026-11-14 — Sign-out redirect, paused (AUTH-06)
 
-- **Did:** Branched `auth-06-sign-out-redirect` off `main` and marked AUTH-06 🚧 in the plan. Scope: after signing out, go to `/`, and handle expired sessions gracefully. In progress.
-- **Did (2026-11-14):** `handleSignOut` now calls `navigate('/')` after `await supabase.auth.signOut()`, so signing out from any page lands on Home and never on `/signin`.
-- **Files:** `src/App.jsx`, `docs/PROJECT_PLAN.md`
-- **Verified:** `npm run lint` passes, `npm run build` passes. Browser check from `/settings`: pending
+- **Did:** On branch `auth-06-sign-out-redirect` (made from `c9ad7dd`), added `useNavigate` and `navigate('/')` after `await supabase.auth.signOut()` in `App.jsx`'s `handleSignOut`. **Uncommitted**: it's only in Adel's local checkout.
+- **Files:** `src/App.jsx` (uncommitted)
+- **Verified:** `npm run lint` and `npm run build` passed. A browser test landed on `/signin`, because the dev server had stopped and the tab was running old code. Not re-tested.
 - **Decisions:** none
-- **Next / blocked on:** handle expired sessions gracefully (the second half of AUTH-06). The required test ("Sign out calls `signOut` and goes to `/`", from testing.md) is blocked on OPS-05 (Vitest), so verify by hand for now.
+- **Next / blocked on:** Overtaken by `main`. Austin's `d053ca6` rewrote `App.jsx` and removed sign-out. Sanket's SignOutButton (#13, in `ops-05-vitest`) brings it back but goes to `/signin`. Once #13 is on `main`, redo AUTH-06 there: one line in `SignOutButton.jsx` plus its test, then expired sessions. The local App.jsx edit can be discarded.
 
 ### 2026-11-01 — Reassigned
 

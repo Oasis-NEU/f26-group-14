@@ -30,7 +30,7 @@ Option 2, built on Supabase Auth:
 - Email templates (Confirm signup, Reset Password) contain **only a code, no links**. That avoids Outlook's link scanner and looks less like phishing.
 - **The domain is enforced on the server** with the "before user created" auth hook `public.restrict_to_northeastern`. It rejects any email that doesn't end in `@northeastern.edu`, including a missing email. The check in the form is only for UX.
 - Auth emails go through custom SMTP, moving from Gmail to Resend at `mail.huskyexchange.app` (MAIL-02, MAIL-03). Update this line when MAIL-03 lands.
-- **Sign out** calls `supabase.auth.signOut()` and then goes to `/` (AUTH-06). `App.jsx` hears the change through `onAuthStateChange` and clears the session everywhere. The button is being moved into `src/components/auth/SignOutButton.jsx` (SH-07, PR #13). As of `d053ca6`, `main` has no sign-out control, so AUTH-06 waits on #13.
+- **Sign out** calls `supabase.auth.signOut()`, and `App.jsx` hears the change through `onAuthStateChange` and clears the session everywhere. **Target (AUTH-06):** afterwards, go to `/`. **Today:** `main` (`d053ca6`) has no sign-out control. The restored button, `src/components/auth/SignOutButton.jsx` (SH-07, #13, merged into `ops-05-vitest`), goes to `/signin`. AUTH-06 changes that to `/` once #13 reaches `main`.
 
 ## Consequences
 
