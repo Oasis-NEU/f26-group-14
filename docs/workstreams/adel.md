@@ -8,7 +8,12 @@
 
 ## Current focus
 
-_Next up: OPS-01 (Vercel preview deploys) and AUTH-01, then AUTH-02, AUTH-04, and AUTH-05 so the others can test signed-in pages. Build pages from Austin's templates (TPL-04 for sign-in and Settings, TPL-01 for Home)._
+_Next up (2026-12-02):_
+- _Get the seven draft PRs reviewed and merged._
+- _Link Vercel (OPS-01/02), then protect `main` (OPS-08)._
+- _Finish AUTH-06 once #13 is on `main`._
+- _Finish the AUTH-04 migration once #10 and #13 merge._
+- _Build pages from Austin's templates (TPL-04 for sign-in and Settings, TPL-01 for Home)._
 
 ## Open questions / blockers
 
@@ -26,6 +31,94 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Decisions:** ADR link, or "none"
 - **Next / blocked on:** ...
 ```
+
+### 2026-12-03 — Night 2: sign-out, delete account, and auth test backfill (AUTH-06, SET-05, TEST-01)
+
+- **Did:** Four more draft PRs. Each one was built by a subagent in its own worktree, then reviewed and fixed by the main session.
+  - **#22 `auth-06-sign-out-home`** (a **stacked PR**, base `ops-05-vitest`, because it changes Sanket's SignOutButton from #13): sign-out now goes to `/`. `/signin` shows "Please sign in to continue." when `RequireAuth` sent the user there, which also covers expired or revoked sessions (Supabase fires `onAuthStateChange` with a null session).
+  - **#23 `test-01-settings-tests`:** 9 SET-01 and AUTH-07 tests. After review, two assertions that couldn't fail now reset the mocks after page load; proven by deleting `.eq('id', userId)` and watching the test fail.
+  - **#24 `test-01-auth-tests`:** `isAllowedEmail` extracted to `src/lib/email.js`, plus 26 AUTH-02 and AUTH-05 tests. A script broke the code 26 ways, and each break was caught.
+  - **#25 `set-05-delete-account`:**
+    - The `delete-account` Edge Function: the id comes from the token only; the **current password is re-checked on the server**; storage is wiped first, then `deleteUser`, and the rows cascade; depth and file caps.
+    - An accessible `ConfirmDialog` (focus trap, Escape, inert background).
+    - ADR-0012. It was renumbered from 0011, which the plan reserves for MSG-01.
+- **Files:** `SignOutButton.jsx`, `signin.jsx`, `src/lib/email.js`, `signup.jsx` (+2), `src/lib/deleteAccount.js`, `src/components/ui/ConfirmDialog.jsx`, `settings.jsx` (a Delete account section), `supabase/functions/delete-account/*`, 9 new test files, ADR-0012, and ADR-0005 (+1 line, here)
+- **Verified:**
+  - Combined local branch (`main` + all 11 of Adel's branches + `ops-05-vitest`): `npm ci`, lint and build pass, and **82/82 tests** pass.
+  - **110 dry-run merges**, with no conflicts.
+  - Independent code review: no blockers; should-fix items applied.
+  - Security review: no critical or high issues; the medium (re-authentication) and low (caps) findings are fixed.
+  - **Not done:** real `deno test` (Deno isn't installed; the tests ran through a Vitest shim), screenshots, and deploying the Edge Function.
+- **Decisions:** [ADR-0012](../adr/0012-delete-account-edge-function.md) (hard delete through an Edge Function, relying on the cascade, with server-side re-authentication).
+- **Next / blocked on:**
+  - Deploy `delete-account` after Zane's review.
+  - #22 retargets to `main` when #12 merges.
+  - Austin: a danger button variant, and an accessibility check of the sign-in notice.
+  - Zane: the Deno test naming (`*_test.ts` vs the `*.test.ts` row) and the CORS origin.
+  - Sanket: a `supabase/config.toml` with `verify_jwt = true` when he sets up the CLI (DATA-02).
+
+### 2026-12-02 — Seven draft PRs: deploy, CI, Terms, env safety, ADRs, AuthProvider (OPS-01/03/04/09, SEC-08, AUTH-01/04)
+
+- **Did:** Overnight session with Claude. Every branch is made from `origin/main` (`d053ca6`) and opened as a **draft** PR (#15–#21):
+  - #16 `ops-03-spa-rewrite`: `vercel.json` rewrite to `/index.html`, except `/assets/`, plus a test
+  - #15 `ops-04-ci`: CI workflow (`npm ci`, lint, build) on Node 22, with actions pinned to commit SHAs and Dependabot for actions. **It passed on GitHub on its own PR.**
+  - #18 `sec-08-terms-page`: the `/terms` page in a `<main>` landmark, plus a smoke test
+  - #17 `ops-09-gitignore-env` (new task): ignores `*.env`, `.env.*` and `.vercel`, and untracks `supabase.env`
+  - #19 `auth-01-adr-0005-review`: ADR-0005 **Accepted**, with its known limits recorded; carries this log
+  - #20 `ops-01-vercel-setup`: ADR-0003 setup section (stays Proposed until Vercel is linked)
+  - #21 `auth-04-auth-provider`: `src/lib/auth.jsx` (`AuthProvider` and `useSession`), foundation only, not wired in yet. Includes a fix for a race the security review found: a sign-out arriving before the first `getSession()` answer was being overwritten.
+- **Files:** `vercel.json`, `.github/workflows/ci.yml`, `.github/dependabot.yml`, `src/pages/terms.jsx`, `src/App.jsx` (+2), `src/lib/auth.jsx`, three test files, `.gitignore`, ADR-0003, ADR-0005, the ADR index, `PROJECT_PLAN.md` (🚧 lines), `testing.md` (an OPS-09 row)
+- **Verified:**
+  - `npm run lint` and `npm run build` pass on every branch.
+  - Each new test was seen to fail, then pass.
+  - On a local-only branch (`adel-local-preview` = `main` + all 7 branches + `ops-05-vitest`): `npm ci`, lint and build pass, and **19/19 tests** pass.
+  - All 8 routes return 200 from the dev server.
+  - 56 dry-run merges show no conflicts with each other or with teammates' open PRs (#10 already conflicts with `main` on its own).
+  - An independent code review was run, and its 5 should-fix items and 4 nits were applied.
+  - A security review (`ecc:security-reviewer`) found no critical, high or medium issues, and no secret anywhere in git history. Its two code-level lows were fixed: the AUTH-04 race and the Node pin.
+  - **Not done:** 390px and 1280px screenshots (no Chrome installed) and a real Vercel preview.
+- **Decisions:** ADR-0005 Accepted. No new ADRs.
+- **Next / blocked on:**
+  - Adel reviews the drafts and marks them ready.
+  - The manual steps: OPS-01/02 Vercel, OPS-08 branch protection, AUTH-08.
+  - Approve adding `/terms` to CLAUDE.md's routes.
+  - AUTH-06 waits for #13 to reach `main`; the AUTH-04 follow-up waits for #10 and #13.
+  - Not touched, because teammates' open branches rewrite these files: the HOME-02 campus filter and the Home loading flicker (#10 and DS-03 rewrite `home.jsx` and `App.jsx`).
+
+### 2026-12-01 — ADR-0005 review, Home check, and setup checklists (AUTH-01, HOME-01/02, OPS-01/02/07/08, AUTH-08)
+
+- **Did:** A read-only review of `main` (`d053ca6`); no files or settings were changed.
+  - **AUTH-01:** ADR-0005 matches the code. Recommend "Accept with edits": say where sign-out lives, note that the domain hook only runs at sign-up (AUTH-09), say the return path keeps only the pathname, list account enumeration and AUTH-08 as accepted risks, and update the SMTP status.
+  - **HOME-01/02:** partly done by Austin. The guest landing and a signed-in "hot deals" view exist, but there's no campus filter, no "moving out soon" strip (needs DATA-12), and no component tests.
+  - **Checklists written** (with an undo step for each) for OPS-01/02 (Vercel and env vars), OPS-08 (protecting `main`), AUTH-08 (needs Supabase Pro), and OPS-07 (DNS; keep Resend's `mail.` records).
+- **Files:** none changed
+- **Verified:** spot-checked against `main`: Home has no campus filter, `supabase.env` isn't gitignored, `main` returns "Branch not protected", ADR-0005 status is Proposed, and the `/signin` TopBar "Login" goes to `/signup`.
+- **Decisions:** none yet. The ADR-0005 edits are Adel's call.
+- **Next / blocked on:**
+  - Sign-out is missing on `main`: PR #13 merged into `ops-05-vitest`, not `main`.
+  - Austin pushed 3 commits straight to `main`, which is why OPS-08 matters.
+  - Fix `.gitignore` (`*.env`, `.env.*`, `.vercel`).
+  - Vercel may need an Oasis-NEU org owner to approve the GitHub app.
+  - The `vercel` CLI isn't installed. `gh` is logged in with admin rights.
+
+### 2026-12-01 — Deploy config, CI, and Terms page built locally (OPS-03, OPS-04, SEC-08)
+
+- **Did:** Built three tasks on separate local branches, each from `origin/main` (`d053ca6`). Not pushed, no PRs yet.
+  - `ops-03-spa-rewrite` (`aadcdea`): `vercel.json` sends every path to `/index.html`, so deep links don't 404.
+  - `ops-04-ci` (`a89bc4b`): `.github/workflows/ci.yml` runs `npm ci`, lint, and build on every PR and every push to `main`.
+  - `sec-08-terms-page` (`ff4758d`): `/terms` page built from Austin's PageShell, TopNav, GlassCard, and Button, plus one public route in `App.jsx`.
+- **Files:** `vercel.json`, `.github/workflows/ci.yml`, `src/pages/terms.jsx`, `src/App.jsx` (+2), `docs/PROJECT_PLAN.md` (one 🚧 line per branch)
+- **Verified:** `npm run lint` and `npm run build` pass on all three branches. `/terms` returns 200 from the dev server. Not verified: 390px and 1280px screenshots (Playwright had no Chrome) and deep links on a real Vercel preview.
+- **Decisions:** none. CI needs no GitHub secrets, because the build succeeds without `.env`.
+- **Next / blocked on:** review, push, and open three PRs. Ask Austin where to link `/terms` (TopNav's links are hardcoded). Add the `vercel.json` test, the Terms smoke test, and `npm test` in CI once OPS-05 merges.
+
+### 2026-11-01 to 2026-11-14 — Sign-out redirect, paused (AUTH-06)
+
+- **Did:** On branch `auth-06-sign-out-redirect` (made from `c9ad7dd`), added `useNavigate` and `navigate('/')` after `await supabase.auth.signOut()` in `App.jsx`'s `handleSignOut`. **Uncommitted**: it's only in Adel's local checkout.
+- **Files:** `src/App.jsx` (uncommitted)
+- **Verified:** `npm run lint` and `npm run build` passed. A browser test landed on `/signin`, because the dev server had stopped and the tab was running old code. Not re-tested.
+- **Decisions:** none
+- **Next / blocked on:** Overtaken by `main`. Austin's `d053ca6` rewrote `App.jsx` and removed sign-out. Sanket's SignOutButton (#13, in `ops-05-vitest`) brings it back but goes to `/signin`. Once #13 is on `main`, redo AUTH-06 there: one line in `SignOutButton.jsx` plus its test, then expired sessions. The local App.jsx edit can be discarded.
 
 ### 2026-11-01 — Reassigned
 
