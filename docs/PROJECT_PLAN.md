@@ -181,9 +181,9 @@ Copy this block into your own log and tick it off there.
 
 **Settings page (`/settings`)**
 - [x] **SET-01** (#6) Profile: first and last name, avatar upload (`avatars` bucket, shrunk to 400px), bio, campus. *(Residence hall and grad year were dropped; see DATA-12.)* Backfill tests for SET-01 and AUTH-07 added (#23). **Still to do:** restyle onto TPL-04
-- [ ] **SET-02** Move-out date. It drives the "moving out soon" urgency badges (needs DATA-12)
-- [ ] **SET-03** Payment handles: Venmo, Zelle, payment link (shown on your listings). **Never ask for card numbers or API keys** (needs DATA-12)
-- [ ] **SET-04** Notification preferences (new-message emails, reminders). Zane's emails read these (needs DATA-12)
+- [x] **SET-02** (#30) Move-out date in Settings (`profiles.move_out_date`, DATA-12). It drives the "moving out soon" urgency badges. The form rejects a date in the past.
+- [x] **SET-03** (#30) Payment handles in Settings: Venmo, Zelle, an `https://` payment link. Shown on your listings and visible to signed-in students; checked in the form and by DB constraints. **Never ask for card numbers or API keys**
+- [x] **SET-04** (#30) Notification preferences in Settings (new-message emails, reminders; `notify_new_messages`, `notify_reminders`, default on). Zane's emails read these
 - [x] **SET-05** (#25) Account: delete account, through the `delete-account` Edge Function (ADR-0012), with the password re-checked on the server. *Deployed 2026-12-02 and verified end to end on the live site with a throwaway account. Sign out is on Settings (#27, #31).*
 
 **Home page (`/`)**

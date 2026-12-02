@@ -33,6 +33,13 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Next / blocked on:** ...
 ```
 
+### 2026-12-02 — Move-out date, payment handles, and email preferences in Settings (SET-02, SET-03, SET-04)
+- **Did:** Added a move-out date, a "Payment handles" section (Venmo, Zelle, an https:// payment link; it says they're visible to signed-in students and warns against entering card or bank details), and two email checkboxes to Settings. They're saved by the same "Save changes" button as the profile. Validation is in a new pure helper, `src/lib/profileValidation.js`, which matches the DATA-12 check constraints. Errors now show as `role="alert"`, and "Saved!" as `role="status"`. The profile update stays inline (no `src/lib/profiles.js` helper yet; that's Sanket's DATA-08).
+- **Files:** `src/pages/settings.jsx`, `src/pages/settings.test.jsx`, `src/lib/profileValidation.js`, `src/lib/profileValidation.test.js`
+- **Verified:** wrote the tests first and watched them fail (helper: module missing; page: 8 of 16 failing). Now `npx vitest run` passes 123/123 (86 on main), and `npm run lint` and `npm run build` pass. Not checked in the browser: the live database doesn't have the DATA-12 columns yet, so Settings can't load there.
+- **Decisions:** none. The move-out date is checked against today only in the form, not in the database (a "today" check would break old rows).
+- **Next / blocked on:** stacked on `data-12-profile-and-listing-columns`. **Don't merge or deploy before Sanket applies DATA-12**, or the Settings page fails to load (it selects the new columns). Then Austin checks it against TPL-04 and swaps in the shared Toast (DS-04).
+
 ### 2026-12-02 (evening) — Unblocked: Vitest, sign-out, delete account, photo cleanup; fixed the sign-out race (AUTH-06, SET-05, OPS-04, OPS-09)
 
 - **Did** (with team permission to work on blockers):
