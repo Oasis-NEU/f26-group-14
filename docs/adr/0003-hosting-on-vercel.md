@@ -23,8 +23,9 @@ Vercel. If we later need a long-running server (for example, Stripe webhooks), w
 
 Fill in the URLs once OPS-01 is done, then set the status to Accepted.
 
-- **Project:** import `Oasis-NEU/f26-group-14` into Vercel with the Vite preset. Install with `npm ci`, build with `npm run build`, output to `dist`, root `./`. Linking the org may need an Oasis-NEU owner to approve Vercel's GitHub app. Limit it to this repo only.
-- **Branches:** `main` is production. Every other branch, including PR branches, gets a preview deploy, and the Vercel bot comments the URL on the PR. Set preview "Deployment Protection" so reviewers can open previews (they aren't on our Vercel team).
+- **Deploys run from GitHub Actions** (`.github/workflows/deploy.yml`), not Vercel's GitHub app. Installing that app on the Oasis-NEU organization needs an org owner. Actions only needs repo secrets, which a repo admin can set. Each run does `vercel pull`, then `vercel build`, then `vercel deploy --prebuilt`, with the Vercel CLI pinned like the other actions.
+- **Project:** created once with `npx vercel link` (Vite preset: `npm ci`, `npm run build`, output `dist`), with no Git connection. Repo secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` (the IDs are in `.vercel/project.json`, which is gitignored). Until the secrets exist, the workflow skips itself.
+- **Branches:** every PR from this repo gets a preview deploy, and the workflow comments its URL on the PR. A push to `main` deploys to production. PRs from forks are skipped, because GitHub never gives them secrets. Set preview "Deployment Protection" in Vercel so reviewers can open previews.
 - **Env vars (OPS-02):** only `VITE_SUPABASE_URL` (ending at `.supabase.co`) and `VITE_SUPABASE_PUBLISHABLE_KEY`, set for Production and Preview. Vite bakes `VITE_` values into the JavaScript **at build time**, so:
   - a deploy built without them is a blank page, because `src/lib/supabase.js` throws;
   - changing one needs a redeploy;
