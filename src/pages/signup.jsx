@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import VerifyCodeForm from '../components/auth/VerifyCodeForm'
 import { CAMPUS_NAMES } from '../lib/listingOptions'
+import { isAllowedEmail } from '../lib/email'
 import PageShell from '../components/ui/PageShell'
 import TopBar from '../components/ui/TopBar'
 import Button from '../components/ui/Button'
@@ -25,7 +26,7 @@ export default function SignUp() {
 
   function validate(cleanEmail) {
     if (firstName.trim() === '') return 'Please enter your first name.'
-    if (!cleanEmail.endsWith('@northeastern.edu')) return 'Please use your Northeastern email address.'
+    if (!isAllowedEmail(cleanEmail)) return 'Please use your Northeastern email address.'
     if (password.length < MIN_PASSWORD_LENGTH) return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`
     if (password !== confirmPassword) return "Passwords don't match."
     return ''
