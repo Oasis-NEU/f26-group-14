@@ -8,7 +8,7 @@
 
 ## Current focus
 
-_Next up: finish messaging (apply the reply-policy fix, live check, PR), then **DATA-06** seed data for the demo. Demo day is **Dec 6**. Email (MAIL-02/03) waits on buying `huskyexchange.app`._
+_Next up: merge messaging, then re-hide `seller_email`, then **DATA-06** seed data for the demo. Demo day is **Dec 6**. Email (MAIL-02/03) waits on buying `huskyexchange.app`._
 
 ## Open questions / blockers
 
@@ -61,9 +61,16 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
   - DATA-14 live: `seller_email` is denied to signed-in users; browsing, creating, and editing a listing still work.
   - Security advisors: only the known leaked-password warning.
   - Browser (Brave via Playwright, `npm run demo`, 1280px and 390px): the badge, dock list → thread → reply, "Make an offer" draft, `/messages`, no dock on `/messages`, no horizontal scroll on mobile. Only console error: the demo has no Realtime server (chat still works).
+- **Final review** (a fresh reviewer read the whole branch): the RLS held up. Fixed, each test-first:
+  - The database now rejects whitespace-only and padded messages (`20261203020447_messages_body_check.sql`).
+  - The "Make an offer" draft no longer leaks into other chats or to the next account.
+  - A failed lookup no longer shows "Listing removed" with Send disabled; it retries instead.
+  - The app catches up after a Realtime drop, when the dock or page opens, and when you return to the tab.
+  - Added pgTAP tests (`supabase/tests/messages_rls.test.sql`). They haven't been run locally (no Docker), but the same checks passed live.
+- **Incident:** applying DATA-14 before this branch merged broke listing pages for signed-in users on production (`main` still selected `seller_email`). Sanket re-granted `select (seller_email)` to `authenticated` in the SQL editor. **After this branch is deployed, revoke it again:** `revoke select (seller_email) on public.listings from authenticated;`. Lesson: grant or revoke changes go live only after the code that needs them is deployed.
 - **Decisions:** [ADR-0011](../adr/0011-in-app-messaging.md) (one table, RLS, Realtime, dock plus page)
 - **Next / blocked on:**
-  - **Apply `20261203020000_messages_reply_policy_fix.sql`** in the SQL editor (the MCP apply was blocked), then rerun the RLS checks. Until then sends are blocked.
+  - The reply-policy fix was applied by Sanket in the SQL editor (15/15 live RLS checks pass). It isn't in the migration history; the file is safe to re-run.
   - A live two-account Realtime check.
   - Seed data (DATA-06).
   - The `huskyexchange.app` domain (team decision) for MAIL-02/03.
