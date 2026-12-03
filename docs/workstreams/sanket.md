@@ -8,7 +8,7 @@
 
 ## Current focus
 
-_Next up: **DATA-17** (photo cleanup), **TEST-01** (backfill tests), then **MSG-01** (messaging ADR). Demo day is **Dec 6**. Keep an eye on **MAIL-02** (the Resend DNS check)._
+_Next up: finish messaging (apply the reply-policy fix, live check, PR), then **DATA-06** seed data for the demo. Demo day is **Dec 6**. Email (MAIL-02/03) waits on buying `huskyexchange.app`._
 
 ## Open questions / blockers
 
@@ -44,6 +44,29 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Verified:** no Docker here, so `supabase test db` couldn't run. Instead, all 8 migrations and the pgTAP file ran in PGlite (Postgres 17 in WASM, with the pgTAP extension) on top of a stub of Supabase's roles and the `auth` and `storage` schemas: 41/41 pass. Without the migration, the file errors out. With the owner update grant removed, 6 tests fail. With `venmo_handle` granted to anon, 1 test fails. Advisors not run (nothing applied).
 - **Decisions:** owner-only read of `move_out_date` and the notification flags isn't possible with column grants (they're per role, not per row), so signed-in users can read them. The reasoning is in ADR-0006. Sanket decides whether to move the flags into an owner-only table.
 - **Next / blocked on:** Sanket reviews it and applies it with `supabase db push` after the DATA-02 repair (steps in `supabase/README.md`), then runs the advisors. Zane reviews the grants (SEC-04). SET-02/03/04 (Adel) is stacked on this branch and must not deploy before the migration is live.
+
+### 2026-12-02 — In-app messaging with a mini chat dock; seller emails hidden (MSG-01..05, DATA-14)
+
+- **Did:**
+  - [ADR-0011](../adr/0011-in-app-messaging.md) and an implementation plan (`docs/superpowers/plans/2026-12-02-in-app-messaging.md`).
+  - `messages` table live: RLS (only the two people can read; you can't send as someone else, to yourself, or a blank message; a seller can reply only to someone who messaged them; only the recipient sets `read_at`), column grants, Realtime.
+  - `src/lib/messages.js` (all queries), a `MessagesProvider` with one Realtime subscription, shared `ConversationList` and `ConversationThread`, a **mini chat dock** in the bottom-right of every page, and a `/messages` page (built from Zane's layout in #10).
+  - The listing page's "Message seller" and "Make an offer" open the dock (the offer has a ready-made draft). The nav and profile menu have "Messages" with an unread count.
+  - **DATA-14:** the listing page no longer loads `seller_email`, and `authenticated` lost SELECT on that column (column grants like `anon`'s).
+  - `npm run demo` supports reading and replying to messages.
+- **Files:** `supabase/migrations/20261203013906_messages.sql`, `20261203015216_data_14_hide_seller_email.sql`, `20261203020000_messages_reply_policy_fix.sql`; `src/lib/messages.js`, `messagesContext.jsx`, `conversations.js`; `src/components/messages/*`; `src/pages/messages.jsx`, `listing.jsx`; `TopNav.jsx`, `ProfileMenu.jsx`, `App.jsx`, `main.jsx`, `App.css`; `scripts/demo.js`
+- **Verified:**
+  - Every new test failed first. `npm test`, `npm run lint`, and `npm run build` pass.
+  - Live RLS checks in rolled-back transactions: all 12 "should be blocked" cases are blocked. The first send policy hit Postgres's "infinite recursion" on replies, so a fix migration adds `private.has_messaged_me()`.
+  - DATA-14 live: `seller_email` is denied to signed-in users; browsing, creating, and editing a listing still work.
+  - Security advisors: only the known leaked-password warning.
+  - Browser (Brave via Playwright, `npm run demo`, 1280px and 390px): the badge, dock list → thread → reply, "Make an offer" draft, `/messages`, no dock on `/messages`, no horizontal scroll on mobile. Only console error: the demo has no Realtime server (chat still works).
+- **Decisions:** [ADR-0011](../adr/0011-in-app-messaging.md) (one table, RLS, Realtime, dock plus page)
+- **Next / blocked on:**
+  - **Apply `20261203020000_messages_reply_policy_fix.sql`** in the SQL editor (the MCP apply was blocked), then rerun the RLS checks. Until then sends are blocked.
+  - A live two-account Realtime check.
+  - Seed data (DATA-06).
+  - The `huskyexchange.app` domain (team decision) for MAIL-02/03.
 
 ### 2026-11-15 — Photos are really deleted now (DATA-17)
 
