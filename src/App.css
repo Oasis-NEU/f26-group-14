@@ -1743,3 +1743,45 @@
     height: calc(100vh - 96px);
   }
 }
+
+/* The full Messages page: list on the left, conversation on the right; one at a time on phones. */
+.messages-page {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) 1fr;
+  height: min(640px, calc(100vh - 220px));
+  padding: 0;
+  overflow: hidden;
+}
+
+.messages-page__list {
+  border-right: 1px solid rgba(180, 210, 255, 0.18);
+  overflow-y: auto;
+}
+
+.messages-page__thread {
+  min-height: 0;
+}
+
+.messages-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 520px;
+}
+
+@media (max-width: 720px) {
+  .messages-page {
+    grid-template-columns: 1fr;
+    height: calc(100vh - 200px);
+  }
+
+  .messages-page__list {
+    border-right: 0;
+  }
+
+  .messages-page--thread .messages-page__list,
+  .messages-page:not(.messages-page--thread) .messages-page__thread {
+    display: none;
+  }
+}
