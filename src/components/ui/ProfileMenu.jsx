@@ -113,6 +113,9 @@ export default function ProfileMenu() {
           <Link role="menuitem" className="profile-menu__item" to={`/profile/${userId}`}>
             View profile
           </Link>
+          <Link role="menuitem" className="profile-menu__item" to="/messages">
+            Messages
+          </Link>
           <Link role="menuitem" className="profile-menu__item" to="/settings">
             Edit profile
           </Link>

@@ -1785,3 +1785,11 @@
     display: none;
   }
 }
+
+.topnav__badge {
+  margin-left: 6px;
+  min-width: 18px;
+  height: 18px;
+  line-height: 18px;
+  font-size: 0.7rem;
+}
