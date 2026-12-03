@@ -63,7 +63,11 @@ describe('Listing page contact buttons', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Message seller' }))
 
-    expect(openChat).toHaveBeenCalledWith(7, 's1')
+    expect(openChat).toHaveBeenCalledWith(
+      7,
+      's1',
+      expect.objectContaining({ listing: expect.objectContaining({ title: 'Desk lamp' }), otherUser: lamp.seller }),
+    )
     expect(screen.queryByRole('link', { name: /Email seller/ })).not.toBeInTheDocument()
   })
 
@@ -72,7 +76,7 @@ describe('Listing page contact buttons', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Make an offer' }))
 
-    expect(openChat).toHaveBeenCalledWith(7, 's1', { draft: expect.stringContaining('Desk lamp') })
+    expect(openChat).toHaveBeenCalledWith(7, 's1', expect.objectContaining({ draft: expect.stringContaining('Desk lamp') }))
   })
 
   it('does not offer to message yourself on your own listing', async () => {

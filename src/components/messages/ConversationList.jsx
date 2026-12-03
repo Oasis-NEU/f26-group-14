@@ -33,7 +33,7 @@ export default function ConversationList({ conversations, activeKey, onSelect, c
               <Avatar url={conversation.otherUser?.avatar_url} name={name} size={compact ? 36 : 44} />
               <span className="chat-row__text">
                 <span className="chat-row__name">{name}</span>
-                <span className="chat-row__item">{conversation.listing?.title ?? 'Listing removed'}</span>
+                <span className="chat-row__item">{itemLabel(conversation)}</span>
                 <span className="chat-row__preview">{preview}</span>
               </span>
               {conversation.unread > 0 && (
@@ -47,4 +47,10 @@ export default function ConversationList({ conversations, activeKey, onSelect, c
       })}
     </ul>
   )
+}
+
+// The item's title, or why there isn't one.
+function itemLabel(conversation) {
+  if (conversation.listing) return conversation.listing.title
+  return conversation.listingStatus === 'loading' ? 'Loading...' : 'Listing removed'
 }

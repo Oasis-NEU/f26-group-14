@@ -27,7 +27,9 @@ export default function ConversationThread({ conversation, myId, onSend, onBack,
     endRef.current?.scrollIntoView?.({ block: 'end' })
   }, [messageCount])
 
-  const canSend = text.trim().length > 0 && !sending
+  // Only a listing we know was deleted blocks sending; while it loads you can already type and send.
+  const listingRemoved = !conversation.listing && conversation.listingStatus !== 'loading'
+  const canSend = text.trim().length > 0 && !sending && !listingRemoved
 
   async function handleSend() {
     if (!canSend) return
@@ -64,7 +66,7 @@ export default function ConversationThread({ conversation, myId, onSend, onBack,
           {conversation.listing ? (
             <Link to={`/listing/${conversation.listing.id}`}>{conversation.listing.title}</Link>
           ) : (
-            <span>Listing removed</span>
+            <span>{listingRemoved ? 'Listing removed' : 'Loading item...'}</span>
           )}
         </div>
       </header>
@@ -103,13 +105,13 @@ export default function ConversationThread({ conversation, myId, onSend, onBack,
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={handleKeyDown}
-          disabled={!conversation.listing}
+          disabled={listingRemoved}
         />
         <div className="chat-compose__footer">
           <small className="form-help">
             {text.length}/{MAX_MESSAGE_LENGTH}
           </small>
-          <Button type="submit" size="sm" disabled={!canSend || !conversation.listing}>
+          <Button type="submit" size="sm" disabled={!canSend}>
             {sending ? 'Sending...' : 'Send'}
           </Button>
         </div>

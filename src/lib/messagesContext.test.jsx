@@ -204,8 +204,51 @@ describe('MessagesProvider', () => {
     messagesApi.fetchConversationDetails.mockResolvedValue({ listings: {}, people: {} })
     renderProvider()
 
-    await waitFor(() => expect(screen.getByTestId('count')).toHaveTextContent('1'))
+    await waitFor(() => expect(probe.current.conversations[0]?.listingStatus).toBe('missing'))
     expect(probe.current.conversations[0].listing).toBeNull()
+  })
+
+  it('says the listing is still loading until the details arrive', async () => {
+    let finish
+    messagesApi.fetchConversationDetails.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    renderProvider()
+
+    await waitFor(() => expect(screen.getByTestId('count')).toHaveTextContent('1'))
+    expect(probe.current.conversations[0].listingStatus).toBe('loading')
+
+    await act(async () => finish({ listings: { 5: { id: 5, title: 'Lamp' } }, people: {} }))
+    expect(probe.current.conversations[0].listingStatus).toBe('found')
+  })
+
+  it('tries the details again after a failed lookup', async () => {
+    messagesApi.fetchConversationDetails.mockResolvedValueOnce({ listings: {}, people: {}, error: { message: 'offline' } })
+    renderProvider()
+    await waitFor(() => expect(messagesApi.fetchConversationDetails).toHaveBeenCalledTimes(1))
+    expect(probe.current.conversations[0].listingStatus).toBe('loading')
+
+    act(() => probe.current.openChat(5, 'o1'))
+
+    await waitFor(() => expect(messagesApi.fetchConversationDetails).toHaveBeenCalledTimes(2))
+    expect(messagesApi.fetchConversationDetails).toHaveBeenLastCalledWith([5], ['o1'])
+    await waitFor(() => expect(probe.current.conversations[0].listingStatus).toBe('found'))
+  })
+
+  it('shows a chat opened from a listing right away, using the listing it was given', async () => {
+    messagesApi.fetchConversationDetails.mockReturnValue(new Promise(() => {}))
+    renderProvider()
+    await waitFor(() => expect(screen.getByTestId('count')).toHaveTextContent('1'))
+
+    act(() =>
+      probe.current.openChat(9, 's2', {
+        listing: { id: 9, title: 'Bike', seller_id: 's2' },
+        otherUser: { id: 's2', first_name: 'Rex' },
+      }),
+    )
+
+    const chat = probe.current.conversations.find((c) => c.key === '9:s2')
+    expect(chat.listing.title).toBe('Bike')
+    expect(chat.listingStatus).toBe('found')
+    expect(chat.otherUser.first_name).toBe('Rex')
   })
 
   it('stops listening when it unmounts', async () => {

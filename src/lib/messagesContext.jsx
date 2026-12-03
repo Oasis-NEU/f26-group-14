@@ -19,10 +19,12 @@ import {
 //   const { conversations, unreadCount, send, markRead, openChat } = useMessages()
 //
 //   conversations - newest first: { key, listingId, otherUserId, messages (oldest first),
-//                   lastMessage (null for a new chat), listing (null if deleted), otherUser, unread }
+//                   lastMessage (null for a new chat), listing, otherUser, unread,
+//                   listingStatus: 'loading' | 'found' | 'missing' (missing = the listing was deleted) }
 //   send(listingId, recipientId, body)        -> Promise<{ error }>, adds the message right away
 //   markRead(conversation)                    -> marks the other person's messages read
-//   openChat(listingId, otherUserId, {draft}) -> opens the dock on that conversation
+//   openChat(listingId, otherUserId, { draft, listing, otherUser }) -> opens the dock on that
+//                   conversation; pass the listing and person when you have them so it shows at once
 //   dockOpen / setDockOpen, activeKey / setActiveKey, draft - the dock's state
 //
 // Outside a provider (or for a guest) it returns empty values, so components can use it anywhere.
@@ -81,6 +83,9 @@ export function MessagesProvider({ children }) {
   const messages = useMemo(() => (store.userId === myId ? store.messages : []), [store, myId])
 
   // Fetch the listings and people we haven't looked up yet, and add them to `details`.
+  // An id that was looked up but not found is stored as null (deleted). If the lookup fails, the
+  // ids are forgotten so the next openChat / refresh tries again (flaky Wi-Fi shouldn't make a chat
+  // look deleted for the rest of the session).
   async function loadDetails(listingIds, personIds) {
     const newListings = [...new Set(listingIds)].filter((id) => !requested.current.listings.has(id))
     const newPeople = [...new Set(personIds)].filter((id) => !requested.current.people.has(id))
@@ -89,9 +94,14 @@ export function MessagesProvider({ children }) {
     newPeople.forEach((id) => requested.current.people.add(id))
 
     const found = await fetchConversationDetails(newListings, newPeople)
+    if (found.error) {
+      newListings.forEach((id) => requested.current.listings.delete(id))
+      newPeople.forEach((id) => requested.current.people.delete(id))
+      return
+    }
     setDetails((previous) => ({
-      listings: { ...previous.listings, ...found.listings },
-      people: { ...previous.people, ...found.people },
+      listings: { ...previous.listings, ...withMissing(newListings, found.listings) },
+      people: { ...previous.people, ...withMissing(newPeople, found.people) },
     }))
   }
 
@@ -157,12 +167,16 @@ export function MessagesProvider({ children }) {
       }))
       .filter((c) => !existing.has(c.key))
 
-    return [...newChats, ...grouped].map((c) => ({
-      ...c,
-      listing: details.listings[c.listingId] ?? null,
-      otherUser: details.people[c.otherUserId] ?? null,
-      unread: c.messages.filter((m) => m.recipient_id === myId && !m.read_at).length,
-    }))
+    return [...newChats, ...grouped].map((c) => {
+      const known = c.listingId in details.listings
+      return {
+        ...c,
+        listing: details.listings[c.listingId] ?? null,
+        listingStatus: !known ? 'loading' : details.listings[c.listingId] ? 'found' : 'missing',
+        otherUser: details.people[c.otherUserId] ?? null,
+        unread: c.messages.filter((m) => m.recipient_id === myId && !m.read_at).length,
+      }
+    })
   }, [messages, pending, details, myId])
 
   const unreadCount = conversations.reduce((total, c) => total + c.unread, 0)
@@ -197,8 +211,17 @@ export function MessagesProvider({ children }) {
     })
   }
 
-  function openChat(listingId, otherUserId, { draft: startingDraft = '' } = {}) {
+  function openChat(listingId, otherUserId, { draft: startingDraft = '', listing, otherUser } = {}) {
     if (!myId) return
+    // The listing page already has the listing and seller, so show them immediately.
+    if (listing || otherUser) {
+      if (listing) requested.current.listings.add(listingId)
+      if (otherUser) requested.current.people.add(otherUserId)
+      setDetails((previous) => ({
+        listings: listing ? { ...previous.listings, [listingId]: listing } : previous.listings,
+        people: otherUser ? { ...previous.people, [otherUserId]: otherUser } : previous.people,
+      }))
+    }
     setPending((previous) => {
       const chats = previous.userId === myId ? previous.chats : []
       const already = chats.some((c) => c.listingId === listingId && c.otherUserId === otherUserId)
@@ -226,6 +249,13 @@ export function MessagesProvider({ children }) {
     : EMPTY
 
   return <MessagesContext.Provider value={value}>{children}</MessagesContext.Provider>
+}
+
+// { 5: listing } plus null for every requested id that didn't come back (it was deleted).
+function withMissing(ids, found) {
+  const result = {}
+  for (const id of ids) result[id] = found[id] ?? null
+  return result
 }
 
 function mergeById(list, message) {

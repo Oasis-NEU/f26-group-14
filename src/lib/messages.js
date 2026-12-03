@@ -48,8 +48,9 @@ export async function markConversationRead({ listingId, otherUserId, myId }) {
 }
 
 // Looks up the listings and people that conversations are about, one query each.
-// Returns { listings: { [id]: listing }, people: { [id]: person } }. Missing ones (for example a
-// deleted listing) simply aren't in the result.
+// Returns { listings: { [id]: listing }, people: { [id]: person }, error }. Missing ones (for example
+// a deleted listing) simply aren't in the result. `error` is set if either lookup failed, so the
+// caller can try again instead of treating everything as deleted.
 export async function fetchConversationDetails(listingIds, personIds) {
   const [listingResult, peopleResult] = await Promise.all([
     listingIds.length
@@ -63,6 +64,7 @@ export async function fetchConversationDetails(listingIds, personIds) {
   return {
     listings: byId(listingResult.data),
     people: byId(peopleResult.data),
+    error: listingResult.error ?? peopleResult.error ?? null,
   }
 }
 

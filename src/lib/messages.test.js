@@ -79,7 +79,7 @@ describe('fetchConversationDetails', () => {
   it('makes no queries when there is nothing to look up', async () => {
     const result = await fetchConversationDetails([], [])
 
-    expect(result).toEqual({ listings: {}, people: {} })
+    expect(result).toEqual({ listings: {}, people: {}, error: null })
     expect(mock.supabase.from).not.toHaveBeenCalled()
   })
 
@@ -90,6 +90,16 @@ describe('fetchConversationDetails', () => {
 
     expect(mock.supabase.query.in).toHaveBeenCalledWith('id', [5])
     expect(listings[5].title).toBe('Lamp')
+  })
+})
+
+describe('fetchConversationDetails errors', () => {
+  it('reports an error instead of pretending the listings were deleted', async () => {
+    mock.supabase.setResult({ data: null, error: { message: 'Network down' } })
+
+    const result = await fetchConversationDetails([5], ['o1'])
+
+    expect(result.error).toEqual({ message: 'Network down' })
   })
 })
 

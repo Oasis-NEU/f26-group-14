@@ -82,6 +82,37 @@ describe('ConversationThread', () => {
     expect(box).toHaveValue('Would you take $40?')
   })
 
+  it('lets you type while the item is still loading', () => {
+    render(
+      <MemoryRouter>
+        <ConversationThread
+          conversation={{ ...conversation, listing: null, listingStatus: 'loading' }}
+          myId={ME}
+          onSend={vi.fn()}
+        />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('Loading item...')).toBeInTheDocument()
+    expect(screen.queryByText('Listing removed')).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: /Message Paws/ })).toBeEnabled()
+  })
+
+  it("can't send about a listing that was removed", () => {
+    render(
+      <MemoryRouter>
+        <ConversationThread
+          conversation={{ ...conversation, listing: null, listingStatus: 'missing' }}
+          myId={ME}
+          onSend={vi.fn()}
+        />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText('Listing removed')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: /Message Paws/ })).toBeDisabled()
+  })
+
   it('shows how many characters are left', async () => {
     const { box } = renderThread()
 

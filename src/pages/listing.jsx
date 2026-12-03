@@ -127,6 +127,8 @@ function ListingBody({ listing, session, working, onToggleSold, onDelete, backTo
   // "Message seller" and "Make an offer" open the chat dock on this conversation (MSG-03).
   const { openChat } = useMessages()
   const offerDraft = `Hi ${seller.first_name}! Would you take $__ for your "${listing.title}"?`
+  // Hand over what this page already loaded, so the chat shows the item and seller immediately.
+  const chatDetails = { listing, otherUser: seller }
 
   return (
     <div className="listing-page">
@@ -190,10 +192,10 @@ function ListingBody({ listing, session, working, onToggleSold, onDelete, backTo
             <p style={{ fontFamily: 'var(--mono)' }}>This item has been sold.</p>
           ) : isLoggedIn ? (
             <>
-              <Button variant="primary" onClick={() => openChat(listing.id, listing.seller_id)}>
+              <Button variant="primary" onClick={() => openChat(listing.id, listing.seller_id, chatDetails)}>
                 Message seller
               </Button>
-              <Button variant="outline" onClick={() => openChat(listing.id, listing.seller_id, { draft: offerDraft })}>
+              <Button variant="outline" onClick={() => openChat(listing.id, listing.seller_id, { ...chatDetails, draft: offerDraft })}>
                 Make an offer
               </Button>
             </>

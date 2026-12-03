@@ -42,6 +42,19 @@ describe('ConversationList', () => {
     expect(screen.getByText('Listing removed')).toBeInTheDocument()
   })
 
+  it('says the item is loading rather than removed while details load', () => {
+    render(
+      <ConversationList
+        conversations={[{ ...conversation, listing: null, listingStatus: 'loading' }]}
+        activeKey={null}
+        onSelect={() => {}}
+      />,
+    )
+
+    expect(screen.getByText('Loading...')).toBeInTheDocument()
+    expect(screen.queryByText('Listing removed')).not.toBeInTheDocument()
+  })
+
   it('labels a brand-new conversation', () => {
     render(
       <ConversationList
