@@ -1,6 +1,7 @@
 // MSG-04/05: MessagesProvider loads my messages once and shares them with the chat dock, the
 // Messages page, and the nav badge (ADR-0011).
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useEffect } from 'react'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { TestSessionProvider } from '../test/renderWithSession'
 import { MessagesProvider, useMessages } from './messagesContext'
@@ -37,9 +38,12 @@ function msg(id, from, to, minutesAgo, extra = {}) {
 const THREE = [msg(1, 'o1', ME, 30), msg(2, ME, 'o1', 20), msg(3, 'o1', ME, 10)]
 
 // Prints what useMessages() returns and keeps a handle so tests can call its functions.
-let latest
+const probe = { current: null }
 function Probe() {
-  latest = useMessages()
+  const latest = useMessages()
+  useEffect(() => {
+    probe.current = latest
+  })
   return (
     <div>
       <p data-testid="count">{latest.conversations.length}</p>
@@ -95,7 +99,7 @@ describe('MessagesProvider', () => {
 
     let result
     await act(async () => {
-      result = await latest.send(5, 'o1', 'hello')
+      result = await probe.current.send(5, 'o1', 'hello')
     })
 
     expect(result.error).toBeNull()
@@ -109,7 +113,7 @@ describe('MessagesProvider', () => {
     await waitFor(() => expect(screen.getByTestId('unread')).toHaveTextContent('2'))
 
     await act(async () => {
-      await latest.markRead(latest.conversations[0])
+      await probe.current.markRead(probe.current.conversations[0])
     })
 
     expect(screen.getByTestId('unread')).toHaveTextContent('0')
@@ -120,12 +124,12 @@ describe('MessagesProvider', () => {
     renderProvider()
     await waitFor(() => expect(screen.getByTestId('count')).toHaveTextContent('1'))
 
-    act(() => latest.openChat(9, 's2', { draft: 'Would you take $10?' }))
+    act(() => probe.current.openChat(9, 's2', { draft: 'Would you take $10?' }))
 
-    expect(latest.dockOpen).toBe(true)
-    expect(latest.activeKey).toBe('9:s2')
-    expect(latest.draft).toBe('Would you take $10?')
-    const fresh = latest.conversations.find((c) => c.key === '9:s2')
+    expect(probe.current.dockOpen).toBe(true)
+    expect(probe.current.activeKey).toBe('9:s2')
+    expect(probe.current.draft).toBe('Would you take $10?')
+    const fresh = probe.current.conversations.find((c) => c.key === '9:s2')
     expect(fresh.messages).toEqual([])
     expect(fresh.lastMessage).toBeNull()
     await waitFor(() => expect(messagesApi.fetchConversationDetails).toHaveBeenCalledWith([9], ['s2']))
@@ -160,7 +164,7 @@ describe('MessagesProvider', () => {
     renderProvider()
 
     await waitFor(() => expect(screen.getByTestId('count')).toHaveTextContent('1'))
-    expect(latest.conversations[0].listing).toBeNull()
+    expect(probe.current.conversations[0].listing).toBeNull()
   })
 
   it('stops listening when it unmounts', async () => {
