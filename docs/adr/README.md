@@ -27,4 +27,5 @@ Write an ADR when you pick between real options: a library, a schema shape, wher
 | [0008](0008-design-system-and-styling.md) | Design system and styling approach | Proposed | Austin |
 | [0009](0009-motion-and-animation.md) | Motion and animation approach | Proposed | Austin |
 | [0010](0010-campuses-and-option-lists-in-code.md) | Campuses, meetup spots, and option lists live in code | Proposed | Sanket |
+| [0011](0011-in-app-messaging.md) | In-app messaging: one `messages` table with RLS and Realtime | Proposed | Sanket |
 | [0012](0012-delete-account-edge-function.md) | Delete accounts with an Edge Function (hard delete, rows cascade) | Proposed | Adel |
