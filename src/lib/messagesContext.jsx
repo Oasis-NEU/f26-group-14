@@ -63,9 +63,20 @@ export function MessagesProvider({ children }) {
   const [details, setDetails] = useState({ listings: {}, people: {} })
   const requested = useRef({ listings: new Set(), people: new Set() })
 
-  const [dockOpen, setDockOpen] = useState(false)
-  const [activeKey, setActiveKey] = useState(null)
-  const [draft, setDraft] = useState('')
+  // The dock's state also belongs to one user: when someone else signs in on this browser,
+  // their dock starts closed with no open conversation and no leftover draft.
+  const [dock, setDock] = useState({ userId: null, open: false, activeKey: null, draft: '' })
+  const myDock = dock.userId === myId ? dock : { open: false, activeKey: null, draft: '' }
+  function updateDock(changes) {
+    setDock((previous) => ({
+      ...(previous.userId === myId ? previous : { open: false, activeKey: null, draft: '' }),
+      ...changes,
+      userId: myId,
+    }))
+  }
+  const setDockOpen = (open) => updateDock({ open })
+  // Switching conversations drops any "Make an offer" draft, so it can't show up in another chat.
+  const setActiveKey = (activeKey) => updateDock({ activeKey, draft: '' })
 
   const messages = useMemo(() => (store.userId === myId ? store.messages : []), [store, myId])
 
@@ -163,6 +174,7 @@ export function MessagesProvider({ children }) {
       userId: myId,
       messages: mergeById(previous.userId === myId ? previous.messages : [], data),
     }))
+    updateDock({ draft: '' }) // the draft has been used
     return { error: null }
   }
 
@@ -192,9 +204,7 @@ export function MessagesProvider({ children }) {
       const already = chats.some((c) => c.listingId === listingId && c.otherUserId === otherUserId)
       return { userId: myId, chats: already ? chats : [...chats, { listingId, otherUserId }] }
     })
-    setActiveKey(conversationKey(listingId, otherUserId))
-    setDraft(startingDraft)
-    setDockOpen(true)
+    updateDock({ open: true, activeKey: conversationKey(listingId, otherUserId), draft: startingDraft })
     loadDetails([listingId], [otherUserId])
   }
 
@@ -207,11 +217,11 @@ export function MessagesProvider({ children }) {
         send,
         markRead,
         openChat,
-        dockOpen,
+        dockOpen: myDock.open,
         setDockOpen,
-        activeKey,
+        activeKey: myDock.activeKey,
         setActiveKey,
-        draft,
+        draft: myDock.draft,
       }
     : EMPTY
 

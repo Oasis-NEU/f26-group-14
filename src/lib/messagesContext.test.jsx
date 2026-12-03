@@ -135,6 +135,47 @@ describe('MessagesProvider', () => {
     await waitFor(() => expect(messagesApi.fetchConversationDetails).toHaveBeenCalledWith([9], ['s2']))
   })
 
+  it('forgets the offer draft when you switch to another conversation', async () => {
+    renderProvider()
+    await waitFor(() => expect(screen.getByTestId('count')).toHaveTextContent('1'))
+
+    act(() => probe.current.openChat(9, 's2', { draft: 'Would you take $10?' }))
+    act(() => probe.current.setActiveKey('5:o1'))
+
+    expect(probe.current.draft).toBe('')
+  })
+
+  it('forgets the offer draft once a message is sent', async () => {
+    messagesApi.sendMessage.mockResolvedValue({ data: { ...msg(4, ME, 's2', 0), listing_id: 9 }, error: null })
+    renderProvider()
+    await waitFor(() => expect(screen.getByTestId('count')).toHaveTextContent('1'))
+
+    act(() => probe.current.openChat(9, 's2', { draft: 'Would you take $10?' }))
+    await act(async () => {
+      await probe.current.send(9, 's2', 'Would you take $10?')
+    })
+
+    expect(probe.current.draft).toBe('')
+  })
+
+  it("closes the dock and drops the draft when a different person signs in", async () => {
+    const view = renderProvider()
+    await waitFor(() => expect(screen.getByTestId('count')).toHaveTextContent('1'))
+    act(() => probe.current.openChat(9, 's2', { draft: 'Would you take $10?' }))
+
+    view.rerender(
+      <TestSessionProvider session={{ user: { id: 'someone-else' } }}>
+        <MessagesProvider>
+          <Probe />
+        </MessagesProvider>
+      </TestSessionProvider>,
+    )
+
+    expect(probe.current.dockOpen).toBe(false)
+    expect(probe.current.activeKey).toBeNull()
+    expect(probe.current.draft).toBe('')
+  })
+
   it('still loads messages when live updates are unavailable', async () => {
     messagesApi.subscribeToMyMessages.mockImplementation(() => {
       throw new Error('no websocket')
