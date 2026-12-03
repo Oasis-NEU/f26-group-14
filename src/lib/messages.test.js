@@ -104,6 +104,16 @@ describe('fetchConversationDetails errors', () => {
 })
 
 describe('subscribeToMyMessages', () => {
+  it('reports the connection status so the app can catch up after a drop', () => {
+    const onStatus = vi.fn()
+    subscribeToMyMessages('u1', () => {}, onStatus)
+
+    const [statusCallback] = mock.supabase.channelObject.subscribe.mock.calls.at(-1)
+    statusCallback('CHANNEL_ERROR')
+
+    expect(onStatus).toHaveBeenCalledWith('CHANNEL_ERROR')
+  })
+
   it('opens one channel for me and closes it when unsubscribed', () => {
     const unsubscribe = subscribeToMyMessages('u1', () => {})
 

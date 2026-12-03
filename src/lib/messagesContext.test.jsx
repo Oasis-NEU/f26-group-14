@@ -176,6 +176,44 @@ describe('MessagesProvider', () => {
     expect(probe.current.draft).toBe('')
   })
 
+  it('reloads messages when live updates reconnect after a drop', async () => {
+    let onStatus
+    messagesApi.subscribeToMyMessages.mockImplementation((_id, _onChange, statusCallback) => {
+      onStatus = statusCallback
+      return vi.fn()
+    })
+    renderProvider()
+    await waitFor(() => expect(screen.getByTestId('first-size')).toHaveTextContent('3'))
+
+    act(() => onStatus('SUBSCRIBED'))
+    expect(messagesApi.fetchMyMessages).toHaveBeenCalledTimes(1)
+
+    messagesApi.fetchMyMessages.mockResolvedValue({ data: [...THREE, msg(8, 'o1', ME, 0)], error: null })
+    act(() => onStatus('CHANNEL_ERROR'))
+    await act(async () => onStatus('SUBSCRIBED'))
+
+    expect(messagesApi.fetchMyMessages).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(screen.getByTestId('first-size')).toHaveTextContent('4'))
+  })
+
+  it('reloads messages when you open the dock', async () => {
+    renderProvider()
+    await waitFor(() => expect(screen.getByTestId('count')).toHaveTextContent('1'))
+
+    await act(async () => probe.current.setDockOpen(true))
+
+    expect(messagesApi.fetchMyMessages).toHaveBeenCalledTimes(2)
+  })
+
+  it('reloads messages when you come back to the tab', async () => {
+    renderProvider()
+    await waitFor(() => expect(screen.getByTestId('count')).toHaveTextContent('1'))
+
+    await act(async () => document.dispatchEvent(new Event('visibilitychange')))
+
+    expect(messagesApi.fetchMyMessages).toHaveBeenCalledTimes(2)
+  })
+
   it('still loads messages when live updates are unavailable', async () => {
     messagesApi.subscribeToMyMessages.mockImplementation(() => {
       throw new Error('no websocket')

@@ -25,6 +25,7 @@ import {
 //   markRead(conversation)                    -> marks the other person's messages read
 //   openChat(listingId, otherUserId, { draft, listing, otherUser }) -> opens the dock on that
 //                   conversation; pass the listing and person when you have them so it shows at once
+//   refresh()                                 -> reload everything (the Messages page calls it on open)
 //   dockOpen / setDockOpen, activeKey / setActiveKey, draft - the dock's state
 //
 // Outside a provider (or for a guest) it returns empty values, so components can use it anywhere.
@@ -37,6 +38,7 @@ const EMPTY = {
   send: async () => ({ error: { message: 'Sign in to send messages.' } }),
   markRead: async () => {},
   openChat: () => {},
+  refresh: async () => {},
   dockOpen: false,
   setDockOpen: () => {},
   activeKey: null,
@@ -76,7 +78,10 @@ export function MessagesProvider({ children }) {
       userId: myId,
     }))
   }
-  const setDockOpen = (open) => updateDock({ open })
+  const setDockOpen = (open) => {
+    updateDock({ open })
+    if (open) reload() // catch up on anything live updates missed
+  }
   // Switching conversations drops any "Make an offer" draft, so it can't show up in another chat.
   const setActiveKey = (activeKey) => updateDock({ activeKey, draft: '' })
 
@@ -112,10 +117,27 @@ export function MessagesProvider({ children }) {
     )
   }
 
+  // The signed-in user right now, so a reload that finishes after a sign-out is ignored.
+  const currentUser = useRef(myId)
+  useEffect(() => {
+    currentUser.current = myId
+  }, [myId])
+
+  // Fetch everything again (live updates can drop on flaky Wi-Fi). Replaces what we have.
+  async function reload() {
+    const userId = currentUser.current
+    if (!userId) return
+    const { data, error } = await fetchMyMessages(userId)
+    if (error || currentUser.current !== userId) return
+    setStore({ userId, messages: data ?? [] })
+    loadDetailsForMessages(data ?? [], userId)
+  }
+
   useEffect(() => {
     if (!myId) return undefined
     let ignore = false
     let unsubscribe = () => {}
+    let droppedSinceLoad = false
 
     async function load() {
       const { data, error } = await fetchMyMessages(myId)
@@ -140,14 +162,29 @@ export function MessagesProvider({ children }) {
           previous.userId === myId ? { userId: myId, messages: mergeById(previous.messages, message) } : previous,
         )
         loadDetailsForMessages([message], myId)
+      }, (status) => {
+        // After a drop, the first successful reconnect reloads whatever arrived in between.
+        if (status === 'SUBSCRIBED') {
+          if (droppedSinceLoad && !ignore) reload()
+          droppedSinceLoad = false
+        } else {
+          droppedSinceLoad = true
+        }
       })
     } catch {
       unsubscribe = () => {}
     }
 
+    // Coming back to the tab also catches up.
+    function handleVisibility() {
+      if (document.visibilityState !== 'hidden' && !ignore) reload()
+    }
+    document.addEventListener('visibilitychange', handleVisibility)
+
     return () => {
       ignore = true
       unsubscribe()
+      document.removeEventListener('visibilitychange', handleVisibility)
     }
     // loadDetails only reads refs and calls setState, so it doesn't need to be a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -240,6 +277,7 @@ export function MessagesProvider({ children }) {
         send,
         markRead,
         openChat,
+        refresh: reload,
         dockOpen: myDock.open,
         setDockOpen,
         activeKey: myDock.activeKey,

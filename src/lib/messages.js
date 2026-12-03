@@ -68,9 +68,10 @@ export async function fetchConversationDetails(listingIds, personIds) {
   }
 }
 
-// Calls onChange(message) whenever one of my messages is inserted or updated (Realtime).
+// Calls onChange(message) whenever one of my messages is inserted or updated (Realtime), and
+// onStatus(status) when the connection changes ('SUBSCRIBED', 'CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED').
 // Returns a function that stops listening.
-export function subscribeToMyMessages(myId, onChange) {
+export function subscribeToMyMessages(myId, onChange, onStatus = () => {}) {
   const channel = supabase
     .channel(`messages:${myId}`)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) =>
@@ -79,7 +80,7 @@ export function subscribeToMyMessages(myId, onChange) {
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, (payload) =>
       onChange(payload.new),
     )
-    .subscribe()
+    .subscribe((status) => onStatus(status))
 
   return () => {
     supabase.removeChannel(channel)

@@ -15,22 +15,24 @@ import { useMessages } from '../lib/messagesContext'
 // the nav badge always agree. Layout first built by Zane in #10.
 export default function Messages() {
   const { session } = useSession()
-  const { conversations, loading, error, send, markRead, openChat, setDockOpen, activeKey, setActiveKey, draft } =
+  const { conversations, loading, error, send, markRead, openChat, refresh, setDockOpen, activeKey, setActiveKey, draft } =
     useMessages()
   const [searchParams] = useSearchParams()
   const startedFromLink = useRef(false)
 
-  // Links like /messages?listing=12&to=<seller id> start (or open) that conversation, once.
+  // Opening the page catches up on anything live updates missed, and links like
+  // /messages?listing=12&to=<seller id> start (or open) that conversation. Both once.
   useEffect(() => {
     if (startedFromLink.current) return
     startedFromLink.current = true
+    refresh()
     const listingId = Number(searchParams.get('listing'))
     const otherUserId = searchParams.get('to')
     if (listingId && otherUserId) {
       openChat(listingId, otherUserId)
       setDockOpen(false) // this page is showing it; don't pop the dock open when they leave
     }
-  }, [searchParams, openChat, setDockOpen])
+  }, [searchParams, openChat, refresh, setDockOpen])
 
   const active = activeKey ? conversations.find((c) => c.key === activeKey) : null
 

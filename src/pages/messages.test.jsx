@@ -38,6 +38,7 @@ function renderPage(path = '/messages', overrides = {}) {
     send: vi.fn(() => Promise.resolve({ error: null })),
     markRead: vi.fn(() => Promise.resolve()),
     openChat: vi.fn(),
+    refresh: vi.fn(),
     dockOpen: false,
     setDockOpen: vi.fn(),
     activeKey: null,
@@ -93,6 +94,12 @@ describe('Messages page', () => {
 
     expect(value.openChat).toHaveBeenCalledTimes(1)
     expect(value.openChat).toHaveBeenCalledWith(9, 's2')
+  })
+
+  it('catches up on new messages when the page opens', () => {
+    renderPage()
+
+    expect(value.refresh).toHaveBeenCalledTimes(1)
   })
 
   it('tells you how to start when there are no conversations', () => {
