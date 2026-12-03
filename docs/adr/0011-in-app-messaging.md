@@ -52,8 +52,10 @@ Column grants: `authenticated` gets `select` and `insert (listing_id, recipient_
 
 - On the listing page, "Message seller" and "Make an offer" go to `/messages?listing=<id>&to=<seller id>` (signed-out users go to sign in first). "Make an offer" pre-fills a message. You can't message your own listing.
 - `/messages` (inside `RequireAuth`): Zane's page from #10. Conversations are on the left with the newest first and an unread dot; the open conversation is on the right with a send box.
+- **Mini chat dock** (added 2026-12-02 at Sanket's request): a floating chat button in the bottom-right corner of every page for signed-in users, with the unread count. It opens a small panel that lists your conversations; pick one to read it and reply right there, then go back to the list. It also has an "Open full page" link. So people can keep browsing while they wait for replies. "Message seller" and "Make an offer" open the dock on that conversation instead of leaving the listing page; `/messages` still works for a full-screen view. The dock hides itself on `/messages`.
 - The nav and profile menu show "Messages" with an unread count.
 - Data access goes through `src/lib/messages.js` (`fetchMyMessages`, `sendMessage`, `markConversationRead`, `subscribeToMyMessages`), so the page doesn't write raw queries and tests can mock one module.
+- **One shared source of messages:** a `MessagesProvider` (`src/lib/messagesContext.jsx`, mounted in `App.jsx` inside `AuthProvider`) loads your messages once, holds the single Realtime subscription, and exposes `{ conversations, unreadCount, send, markRead, openChat(listingId, userId) }`. The dock, the Messages page, and the nav badge all read from it, so they stay in sync and there's only one live connection per tab.
 
 **DATA-14, in the same change:** the listing page stops selecting `seller_email`. Then `authenticated` loses select on `listings.seller_email`, through column grants that mirror `anon`'s plus the columns signed-in users need.
 
