@@ -1,0 +1,176 @@
+// MSG-04/05: MessagesProvider loads my messages once and shares them with the chat dock, the
+// Messages page, and the nav badge (ADR-0011).
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, render, screen, waitFor } from '@testing-library/react'
+import { TestSessionProvider } from '../test/renderWithSession'
+import { MessagesProvider, useMessages } from './messagesContext'
+import * as messagesApi from './messages'
+
+vi.mock('./messages', async (importOriginal) => {
+  const real = await importOriginal()
+  return {
+    ...real,
+    fetchMyMessages: vi.fn(),
+    sendMessage: vi.fn(),
+    markConversationRead: vi.fn(),
+    fetchConversationDetails: vi.fn(),
+    subscribeToMyMessages: vi.fn(),
+  }
+})
+
+const ME = 'me'
+const SESSION = { user: { id: ME, email: 'me@northeastern.edu' } }
+
+function msg(id, from, to, minutesAgo, extra = {}) {
+  return {
+    id,
+    listing_id: 5,
+    sender_id: from,
+    recipient_id: to,
+    body: `message ${id}`,
+    created_at: new Date(Date.UTC(2026, 11, 2, 12, 0) - minutesAgo * 60000).toISOString(),
+    read_at: null,
+    ...extra,
+  }
+}
+
+const THREE = [msg(1, 'o1', ME, 30), msg(2, ME, 'o1', 20), msg(3, 'o1', ME, 10)]
+
+// Prints what useMessages() returns and keeps a handle so tests can call its functions.
+let latest
+function Probe() {
+  latest = useMessages()
+  return (
+    <div>
+      <p data-testid="count">{latest.conversations.length}</p>
+      <p data-testid="unread">{latest.unreadCount}</p>
+      <p data-testid="first-name">{latest.conversations[0]?.otherUser?.first_name ?? ''}</p>
+      <p data-testid="first-size">{latest.conversations[0]?.messages.length ?? ''}</p>
+    </div>
+  )
+}
+
+function renderProvider(session = SESSION) {
+  return render(
+    <TestSessionProvider session={session}>
+      <MessagesProvider>
+        <Probe />
+      </MessagesProvider>
+    </TestSessionProvider>,
+  )
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  messagesApi.fetchMyMessages.mockResolvedValue({ data: THREE, error: null })
+  messagesApi.fetchConversationDetails.mockResolvedValue({
+    listings: { 5: { id: 5, title: 'Lamp', seller_id: ME } },
+    people: { o1: { id: 'o1', first_name: 'Paws' } },
+  })
+  messagesApi.markConversationRead.mockResolvedValue({ error: null })
+  messagesApi.subscribeToMyMessages.mockReturnValue(vi.fn())
+})
+
+describe('MessagesProvider', () => {
+  it('does nothing for a guest', () => {
+    renderProvider(null)
+
+    expect(messagesApi.fetchMyMessages).not.toHaveBeenCalled()
+    expect(screen.getByTestId('unread')).toHaveTextContent('0')
+  })
+
+  it('groups my messages into conversations with the other person and an unread count', async () => {
+    renderProvider()
+
+    await waitFor(() => expect(screen.getByTestId('first-name')).toHaveTextContent('Paws'))
+    expect(screen.getByTestId('count')).toHaveTextContent('1')
+    expect(screen.getByTestId('unread')).toHaveTextContent('2')
+    expect(messagesApi.fetchMyMessages).toHaveBeenCalledWith(ME)
+  })
+
+  it('adds a sent message right away, without reloading', async () => {
+    messagesApi.sendMessage.mockResolvedValue({ data: msg(4, ME, 'o1', 0), error: null })
+    renderProvider()
+    await waitFor(() => expect(screen.getByTestId('first-size')).toHaveTextContent('3'))
+
+    let result
+    await act(async () => {
+      result = await latest.send(5, 'o1', 'hello')
+    })
+
+    expect(result.error).toBeNull()
+    expect(messagesApi.sendMessage).toHaveBeenCalledWith({ listingId: 5, recipientId: 'o1', body: 'hello' })
+    expect(screen.getByTestId('first-size')).toHaveTextContent('4')
+    expect(messagesApi.fetchMyMessages).toHaveBeenCalledTimes(1)
+  })
+
+  it('marks a conversation read', async () => {
+    renderProvider()
+    await waitFor(() => expect(screen.getByTestId('unread')).toHaveTextContent('2'))
+
+    await act(async () => {
+      await latest.markRead(latest.conversations[0])
+    })
+
+    expect(screen.getByTestId('unread')).toHaveTextContent('0')
+    expect(messagesApi.markConversationRead).toHaveBeenCalledWith({ listingId: 5, otherUserId: 'o1', myId: ME })
+  })
+
+  it('opens the dock on a brand-new conversation with a draft', async () => {
+    renderProvider()
+    await waitFor(() => expect(screen.getByTestId('count')).toHaveTextContent('1'))
+
+    act(() => latest.openChat(9, 's2', { draft: 'Would you take $10?' }))
+
+    expect(latest.dockOpen).toBe(true)
+    expect(latest.activeKey).toBe('9:s2')
+    expect(latest.draft).toBe('Would you take $10?')
+    const fresh = latest.conversations.find((c) => c.key === '9:s2')
+    expect(fresh.messages).toEqual([])
+    expect(fresh.lastMessage).toBeNull()
+    await waitFor(() => expect(messagesApi.fetchConversationDetails).toHaveBeenCalledWith([9], ['s2']))
+  })
+
+  it('still loads messages when live updates are unavailable', async () => {
+    messagesApi.subscribeToMyMessages.mockImplementation(() => {
+      throw new Error('no websocket')
+    })
+    renderProvider()
+
+    await waitFor(() => expect(screen.getByTestId('count')).toHaveTextContent('1'))
+  })
+
+  it('adds messages that arrive live', async () => {
+    let onChange
+    messagesApi.subscribeToMyMessages.mockImplementation((_id, callback) => {
+      onChange = callback
+      return vi.fn()
+    })
+    renderProvider()
+    await waitFor(() => expect(screen.getByTestId('first-size')).toHaveTextContent('3'))
+
+    act(() => onChange(msg(9, 'o1', ME, 0)))
+
+    expect(screen.getByTestId('first-size')).toHaveTextContent('4')
+    expect(screen.getByTestId('unread')).toHaveTextContent('3')
+  })
+
+  it('keeps a conversation whose listing was deleted, with no listing', async () => {
+    messagesApi.fetchConversationDetails.mockResolvedValue({ listings: {}, people: {} })
+    renderProvider()
+
+    await waitFor(() => expect(screen.getByTestId('count')).toHaveTextContent('1'))
+    expect(latest.conversations[0].listing).toBeNull()
+  })
+
+  it('stops listening when it unmounts', async () => {
+    const unsubscribe = vi.fn()
+    messagesApi.subscribeToMyMessages.mockReturnValue(unsubscribe)
+    const { unmount } = renderProvider()
+    await waitFor(() => expect(messagesApi.subscribeToMyMessages).toHaveBeenCalled())
+
+    unmount()
+
+    expect(unsubscribe).toHaveBeenCalled()
+  })
+})
