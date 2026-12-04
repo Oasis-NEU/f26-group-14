@@ -8,7 +8,7 @@
 
 ## Current focus
 
-_Next up: merge messaging, then re-hide `seller_email`, then **DATA-06** seed data for the demo. Demo day is **Dec 6**. Email (MAIL-02/03) waits on buying `huskyexchange.app`._
+_Next up: **DATA-06** seed data for the demo, and a live two-account Realtime test of messaging. Demo day is **Dec 6**. Email (MAIL-02/03) waits on buying `huskyexchange.app`._
 
 ## Open questions / blockers
 
@@ -36,6 +36,17 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Decisions:** ADR link, or "none"
 - **Next / blocked on:** ...
 ```
+
+### 2026-12-03 — Messaging merged and live; seller emails hidden again (MSG-01..05, DATA-14, #51, #52)
+
+- **Did:** Opened #51 (plan ticks) and #52 (messaging). CI failed on #52: four new test files loaded the real Supabase client, which throws in CI because CI has no `.env`. Added the standard `createSupabaseMock()` mock to them. Merged both after CI went green; Sanket asked to merge without waiting for review. Ticked MSG-01..05 and DATA-14.
+- **Files:** `ChatDock.test.jsx`, `ConversationThread.test.jsx`, `TopNav.test.jsx`, `messagesContext.test.jsx`, `docs/PROJECT_PLAN.md`
+- **Verified:** `npm test` 253/253 both with `.env` and with the Supabase keys blanked (how CI runs). Lint and build pass. CI and Deploy green on `main`. The live bundle has the chat dock and no `seller_email` select or `mailto:`. `has_column_privilege('authenticated', 'public.listings', 'seller_email', 'select')` is false.
+- **Decisions:** none.
+- **Next / blocked on:**
+  - **Incident, part two:** the `seller_email` revoke ran while production still asked for the column, so signed-in users couldn't open listing pages until #52 deployed. **Lesson: check the Deploy run on `main` before revoking a grant the old code uses.**
+  - Two-account Realtime test on the live site. DATA-06 seed data (waiting on Sanket).
+  - #52 got no review. Zane can still look at the insert policy and the `private.has_messaged_me` helper after the fact.
 
 ### 2026-12-02 — New profile and listing columns, ready for review (DATA-12) (written by Adel's Claude)
 
