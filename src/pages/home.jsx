@@ -70,18 +70,24 @@ function formatShortDate(dateString) {
 // 2. Show the newest listings from that campus (or from every campus if none is set).
 // 3. Show a "Moving out soon" strip: listings from the same campus that are gone within 14 days.
 function MemberHotDeals({ session }) {
-  const username =
-    session?.user?.user_metadata?.first_name ||
-    session?.user?.email?.split('@')[0] ||
-    'there'
   const userId = session?.user?.id
 
   const [campus, setCampus] = useState(null) // null means "no campus set": show every campus
   const [avatarUrl, setAvatarUrl] = useState(null) // your profile picture, for the Hello pill
+  const [profileName, setProfileName] = useState(null) // your first name from your profile
   const [deals, setDeals] = useState([])
   const [movingOut, setMovingOut] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+
+  // Who to greet. The profile is where Settings saves your name, so it comes first. The sign-up
+  // metadata can be missing (accounts made in the dashboard) or out of date (renamed in Settings).
+  // The start of your email is only a last resort, once we know the profile has no name.
+  const username =
+    profileName ||
+    session?.user?.user_metadata?.first_name ||
+    (!loading && session?.user?.email?.split('@')[0]) ||
+    'there'
 
   useEffect(() => {
     let ignore = false
@@ -91,7 +97,7 @@ function MemberHotDeals({ session }) {
       // profile row doesn't exist yet, so a brand-new user just sees every campus.
       const profile = await supabase
         .from('profiles')
-        .select('campus, avatar_url')
+        .select('first_name, campus, avatar_url')
         .eq('id', userId)
         .maybeSingle()
       if (ignore) return
@@ -130,6 +136,7 @@ function MemberHotDeals({ session }) {
 
       setCampus(userCampus)
       setAvatarUrl(profile.data?.avatar_url || null)
+      setProfileName(profile.data?.first_name || null)
       if (dealsResult.error) {
         setError(dealsResult.error.message)
       } else {

@@ -145,7 +145,7 @@ describe('Home, signed in (HOME-02)', () => {
 
     // The profile lookup: named columns only, for this user.
     expect(mock.supabase.from).toHaveBeenCalledWith('profiles')
-    expect(mock.supabase.query.select).toHaveBeenCalledWith('campus, avatar_url')
+    expect(mock.supabase.query.select).toHaveBeenCalledWith('first_name, campus, avatar_url')
     expect(mock.supabase.query.eq).toHaveBeenCalledWith('id', USER_ID)
     // The listings queries are filtered to the campus.
     expect(mock.supabase.from).toHaveBeenCalledWith('listings')
@@ -246,6 +246,26 @@ describe('Home, signed in (HOME-02)', () => {
 
     expect(mock.supabase.query.gte).toHaveBeenCalledWith('gone_by', '2026-12-02')
     expect(screen.queryByRole('heading', { name: 'Moving out soon' })).not.toBeInTheDocument()
+  })
+
+  it('greets the user by the first name in their profile, not the start of their email', async () => {
+    // Accounts made in the Supabase dashboard have no first name in their sign-in metadata.
+    setProfile({ data: { first_name: 'Paws', campus: 'Boston' }, error: null })
+    setListings({ data: [], error: null })
+    renderAsMember({ user: { id: USER_ID, email: 'paws.husky@northeastern.edu', user_metadata: {} } })
+
+    expect(await screen.findByText('Hello PAWS')).toBeInTheDocument()
+    expect(screen.queryByText(/PAWS\.HUSKY/)).not.toBeInTheDocument()
+  })
+
+  it('uses the name saved in Settings over the one given at sign-up', async () => {
+    // Settings only updates profiles, so the sign-up metadata can be out of date.
+    setProfile({ data: { first_name: 'Paws', campus: 'Boston' }, error: null })
+    setListings({ data: [], error: null })
+    renderAsMember({ user: { id: USER_ID, email: 'p@northeastern.edu', user_metadata: { first_name: 'Old' } } })
+
+    expect(await screen.findByText('Hello PAWS')).toBeInTheDocument()
+    expect(screen.queryByText('Hello OLD')).not.toBeInTheDocument()
   })
 
   it('greets the user as "there" when there is no first name and no email', async () => {
