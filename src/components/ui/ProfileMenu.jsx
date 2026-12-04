@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import useAsyncAction from '../../lib/useAsyncAction'
 import ProfileIcon from './ProfileIcon'
 
 // The avatar in the top-right of the nav. Clicking it opens a small menu with
@@ -65,12 +66,11 @@ export default function ProfileMenu({ session }) {
     }
   }, [open])
 
-  async function handleLogOut() {
-    setOpen(false)
+  const [logOut, loggingOut] = useAsyncAction(async () => {
     // Leave the members-only page first so RequireAuth doesn't bounce us to /signin.
     navigate('/', { replace: true })
     await supabase.auth.signOut()
-  }
+  })
 
   const fullName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ')
 
@@ -79,6 +79,7 @@ export default function ProfileMenu({ session }) {
       <ProfileIcon
         ref={buttonRef}
         url={profile?.avatar_url}
+        seed={userId}
         onClick={() => setOpen(!open)}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -107,9 +108,11 @@ export default function ProfileMenu({ session }) {
             type="button"
             role="menuitem"
             className="profile-menu__item profile-menu__item--logout"
-            onClick={handleLogOut}
+            onClick={logOut}
+            disabled={loggingOut}
+            aria-busy={loggingOut || undefined}
           >
-            Log out
+            {loggingOut ? 'Logging out...' : 'Log out'}
           </button>
         </div>
       )}

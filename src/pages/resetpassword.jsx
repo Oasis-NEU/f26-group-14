@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import useAsyncAction from '../lib/useAsyncAction'
 import VerifyCodeForm from '../components/auth/VerifyCodeForm'
 import PageShell from '../components/ui/PageShell'
 import TopBar from '../components/ui/TopBar'
@@ -13,17 +14,13 @@ export default function ResetPassword() {
   const [email, setEmail] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const navigate = useNavigate()
 
-  async function handleSendCode(event) {
-    event.preventDefault()
+  const [sendCode, sendingCode] = useAsyncAction(async () => {
     const cleanEmail = email.trim().toLowerCase()
 
-    setLoading(true)
     const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail)
-    setLoading(false)
 
     if (error) {
       setMessage(error.message)
@@ -32,11 +29,9 @@ export default function ResetPassword() {
       setMessage('')
       setStep('code')
     }
-  }
+  })
 
-  async function handleSavePassword(event) {
-    event.preventDefault()
-
+  const [savePassword, savingPassword] = useAsyncAction(async () => {
     if (newPassword.length < MIN_PASSWORD_LENGTH) {
       setMessage(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`)
       return
@@ -46,15 +41,23 @@ export default function ResetPassword() {
       return
     }
 
-    setLoading(true)
     const { error } = await supabase.auth.updateUser({ password: newPassword })
-    setLoading(false)
 
     if (error) {
       setMessage(error.message)
     } else {
       navigate('/')
     }
+  })
+
+  function handleSendCode(event) {
+    event.preventDefault()
+    sendCode()
+  }
+
+  function handleSavePassword(event) {
+    event.preventDefault()
+    savePassword()
   }
 
   return (
@@ -70,8 +73,8 @@ export default function ResetPassword() {
               <input type="email" autoComplete="email" placeholder="you@northeastern.edu" value={email}
                 onChange={(e) => setEmail(e.target.value)} />
             </label>
-            <Button type="submit" variant="primary" size="lg" disabled={loading}>
-              {loading ? 'Sending...' : 'Send code'}
+            <Button type="submit" variant="primary" size="lg" pending={sendingCode} pendingLabel="Sending...">
+              Send code
             </Button>
           </form>
         )}
@@ -97,8 +100,8 @@ export default function ResetPassword() {
               <input type="password" autoComplete="new-password" value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)} />
             </label>
-            <Button type="submit" variant="primary" size="lg" disabled={loading}>
-              {loading ? 'Saving...' : 'Save new password'}
+            <Button type="submit" variant="primary" size="lg" pending={savingPassword} pendingLabel="Saving...">
+              Save new password
             </Button>
           </form>
         )}

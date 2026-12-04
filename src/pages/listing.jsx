@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import useAsyncAction from '../lib/useAsyncAction'
 import { formatPrice } from '../lib/formatPrice'
 import { LISTING_PHOTOS_BUCKET, getListingPhotoPath } from '../lib/listingPhotos'
 import PageShell from '../components/ui/PageShell'
 import TopNav from '../components/ui/TopNav'
 import Button from '../components/ui/Button'
 import Avatar from '../components/ui/Avatar'
+import Loader from '../components/ui/Loader'
 import PhotoPlaceholder from '../components/ui/PhotoPlaceholder'
 
 
@@ -25,7 +27,10 @@ export default function Listing({ session }) {
   const [listing, setListing] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [working, setWorking] = useState(false)
+  // Mark sold and Delete share one runner: while either request is running both
+  // buttons are locked, and only the one you pressed shows the spinner.
+  const [runAction, working] = useAsyncAction((work) => work())
+  const [workingOn, setWorkingOn] = useState('')
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -55,21 +60,16 @@ export default function Listing({ session }) {
     }
   }, [id, isValidId, isLoggedIn])
 
-  async function handleToggleSold() {
+  async function toggleSold() {
     const newStatus = listing.status === 'sold' ? 'available' : 'sold'
-    setWorking(true)
     const { error } = await supabase.from('listings').update({ status: newStatus }).eq('id', listing.id)
-    setWorking(false)
     if (error) setError(error.message)
     else setListing({ ...listing, status: newStatus })
   }
 
-  async function handleDelete() {
-    if (!window.confirm("Delete this listing? This can't be undone.")) return
-    setWorking(true)
+  async function deleteListing() {
     const { error } = await supabase.from('listings').delete().eq('id', listing.id)
     if (error) {
-      setWorking(false)
       setError(error.message)
       return
     }
@@ -77,6 +77,17 @@ export default function Listing({ session }) {
       await supabase.storage.from(LISTING_PHOTOS_BUCKET).remove([getListingPhotoPath(listing.photo_url)])
     }
     navigate(`/profile/${session.user.id}`)
+  }
+
+  function handleToggleSold() {
+    setWorkingOn('toggle')
+    runAction(toggleSold)
+  }
+
+  function handleDelete() {
+    if (!window.confirm("Delete this listing? This can't be undone.")) return
+    setWorkingOn('delete')
+    runAction(deleteListing)
   }
 
 
@@ -87,7 +98,7 @@ export default function Listing({ session }) {
       {!isValidId ? (
         <p className="state">This listing doesn't exist.</p>
       ) : loading ? (
-        <p className="state">Loading...</p>
+        <Loader label="Loading listing" />
       ) : error ? (
         <p className="state">Something went wrong: {error}</p>
       ) : !listing ? (
@@ -97,6 +108,7 @@ export default function Listing({ session }) {
           listing={listing}
           session={session}
           working={working}
+          workingOn={workingOn}
           onToggleSold={handleToggleSold}
           onDelete={handleDelete}
           backTo={location.pathname}
@@ -106,7 +118,7 @@ export default function Listing({ session }) {
   )
 }
 
-function ListingBody({ listing, session, working, onToggleSold, onDelete, backTo }) {
+function ListingBody({ listing, session, working, workingOn, onToggleSold, onDelete, backTo }) {
   const isLoggedIn = Boolean(session)
   const isMine = session?.user.id === listing.seller_id
   const isSold = listing.status === 'sold'
@@ -158,7 +170,7 @@ function ListingBody({ listing, session, working, onToggleSold, onDelete, backTo
         <div style={{ margin: '16px 0', display: 'flex', alignItems: 'center', gap: 12 }}>
           {isLoggedIn ? (
             <Link to={`/profile/${seller.id}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 10, color: 'inherit' }}>
-              <Avatar url={seller.avatar_url} name={seller.first_name} size={40} />
+              <Avatar url={seller.avatar_url} name={seller.first_name} seed={seller.id} size={40} />
               <span style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>
                 Sold by <strong>{sellerName}</strong>
               </span>
@@ -174,10 +186,24 @@ function ListingBody({ listing, session, working, onToggleSold, onDelete, backTo
           {isMine ? (
             <>
               <Button as={Link} to={`/listing/${listing.id}/edit`} variant="outline">Edit</Button>
-              <Button variant="primary" onClick={onToggleSold} disabled={working}>
+              <Button
+                variant="primary"
+                onClick={onToggleSold}
+                disabled={working}
+                pending={working && workingOn === 'toggle'}
+                pendingLabel="Updating..."
+              >
                 {isSold ? 'Mark as available' : 'Mark as sold'}
               </Button>
-              <Button variant="ghost" onClick={onDelete} disabled={working}>Delete</Button>
+              <Button
+                variant="ghost"
+                onClick={onDelete}
+                disabled={working}
+                pending={working && workingOn === 'delete'}
+                pendingLabel="Deleting..."
+              >
+                Delete
+              </Button>
             </>
           ) : isSold ? (
             <p style={{ fontFamily: 'var(--mono)' }}>This item has been sold.</p>

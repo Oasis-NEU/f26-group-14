@@ -12,22 +12,26 @@
   width: 100%;
   position: relative;
   overflow-x: hidden;
+  /* `clip` hides the sideways overflow without making this a scroll container,
+     which would stop the sticky top nav from sticking. Browsers that don't know
+     `clip` keep `hidden` above. */
+  overflow-x: clip;
 }
 
 /* Landing / Hot deals: radial blue glow on a near-black background. */
 .page-shell--hero {
   background:
-    radial-gradient(ellipse 60% 70% at 50% 45%, #2d5bd0 0%, #122a66 35%, #05081a 75%, #000 100%);
+    radial-gradient(ellipse 60% 70% at 50% 45%, #8f1228 0%, #4a0b18 35%, #14050a 75%, #000 100%);
 }
 
 /* Interior pages: dark top fading into pale sky blue at the bottom. */
 .page-shell--gradient {
-  background: linear-gradient(180deg, #000 0%, #071233 18%, #1f4bc0 55%, #78a7dd 85%, #c7deef 100%);
+  background: linear-gradient(180deg, #050203 0%, #1a060c 18%, #7a0f24 55%, #a8495c 88%, #c98a97 100%);
 }
 
 /* Sell page: more dramatic dark-to-blue fade. */
 .page-shell--deep {
-  background: linear-gradient(180deg, #000 0%, #04091e 25%, #164bb7 70%, #78a7dd 100%);
+  background: linear-gradient(180deg, #050203 0%, #14050a 25%, #7a0f24 70%, #a8495c 100%);
 }
 
 .page-shell__content {
@@ -44,6 +48,8 @@
   opacity: 0.85;
   pointer-events: none;
   user-select: none;
+  /* The ring image is blue; rotate its hue to Northeastern red. */
+  filter: hue-rotate(125deg) saturate(1.2);
 }
 
 .page-shell__ring--top-right {
@@ -62,12 +68,36 @@
    Navigation
    ============================================================ */
 
+/* Stays at the top of the window while the page scrolls. The negative margins
+   undo .page-shell__content's padding so the bar starts at the very top of the
+   page, and the padding puts the links back in line with the content below. */
 .topnav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 0 28px;
   gap: 24px;
+  margin: -24px -32px 20px;
+  padding: 10px 32px;
+  isolation: isolate;
+}
+
+/* The frosted bar itself: as wide as the window, however narrow the content
+   column is. */
+.topnav::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  background: rgba(10, 3, 6, 0.55);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
 .topnav__brand {
@@ -111,8 +141,8 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: linear-gradient(135deg, rgba(58, 102, 255, 0.45), rgba(167, 198, 236, 0.16));
-  box-shadow: 0 6px 18px rgba(31, 79, 255, 0.25);
+  background: linear-gradient(135deg, rgba(255, 59, 82, 0.5), rgba(255, 190, 200, 0.14));
+  box-shadow: 0 6px 18px rgba(200, 16, 46, 0.3);
   opacity: 0;
   transition: opacity 0.25s ease-out;
 }
@@ -161,7 +191,7 @@
 }
 
 .topbar .btn {
-  box-shadow: 0 10px 28px rgba(31, 79, 255, 0.35), 0 2px 6px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 10px 28px rgba(200, 16, 46, 0.4), 0 2px 6px rgba(0, 0, 0, 0.3);
   animation: float 6s ease-in-out infinite;
 }
 
@@ -268,6 +298,58 @@
   padding: 20px;
 }
 
+/* Frosted-glass huskies sitting on the bottom edge of glass windows. Drawn as a
+   translucent gradient with a highlight (the image below), behind the window's
+   content (z-index -1 inside the window's own stacking context, which its
+   backdrop-filter creates). Decorative: they never catch clicks. */
+.glass::before,
+.glass::after,
+.form-card::before,
+.form-card::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  bottom: -2px;
+  aspect-ratio: 100 / 92;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 92'%3E %3Cdefs%3E %3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.46'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='.1'/%3E%3C/linearGradient%3E %3ClinearGradient id='m' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='.36'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='.12'/%3E%3C/linearGradient%3E %3C/defs%3E %3Cg stroke='%23fff' stroke-opacity='.6' stroke-width='1.3' stroke-linejoin='round'%3E %3Cpath fill='url(%23g)' d='M16 38 L21 4 L44 24 Z'/%3E %3Cpath fill='url(%23g)' d='M84 38 L79 4 L56 24 Z'/%3E %3Cellipse fill='url(%23g)' cx='50' cy='54' rx='37' ry='33'/%3E %3Cpath fill='url(%23m)' d='M50 38 C41 47 22 49 22 63 C22 81 38 88 50 88 C62 88 78 81 78 63 C78 49 59 47 50 38 Z'/%3E %3Cellipse fill='url(%23g)' cx='26' cy='91' rx='13' ry='7'/%3E %3Cellipse fill='url(%23g)' cx='74' cy='91' rx='13' ry='7'/%3E %3C/g%3E %3Cpath d='M25 41 Q50 13 75 41' fill='none' stroke='%23fff' stroke-opacity='.55' stroke-width='2.4' stroke-linecap='round'/%3E %3Cpath d='M22 14 L26 30 M78 14 L74 30' fill='none' stroke='%23fff' stroke-opacity='.45' stroke-width='1.6' stroke-linecap='round'/%3E %3Ccircle cx='37' cy='53' r='5' fill='%23fff' fill-opacity='.7'/%3E%3Ccircle cx='63' cy='53' r='5' fill='%23fff' fill-opacity='.7'/%3E %3Ccircle cx='37' cy='53' r='2.3' fill='%232a0a12' fill-opacity='.6'/%3E%3Ccircle cx='63' cy='53' r='2.3' fill='%232a0a12' fill-opacity='.6'/%3E %3Cellipse cx='50' cy='68' rx='6.5' ry='4.6' fill='%232a0a12' fill-opacity='.55'/%3E %3Cpath d='M50 72 L50 77 M43 77 Q50 83 57 77' fill='none' stroke='%232a0a12' stroke-opacity='.5' stroke-width='1.6' stroke-linecap='round'/%3E %3C/svg%3E") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.glass::before,
+.form-card::before {
+  right: 6%;
+  width: 118px;
+}
+
+/* The sign-in style cards are mostly form, so their huskies peek up from lower
+   and the card gets extra room underneath so they never sit on the links. */
+.form-card {
+  padding-bottom: 64px;
+}
+
+.form-card::before,
+.form-card::after {
+  bottom: -34px;
+}
+
+.glass::after,
+.form-card::after {
+  right: calc(6% + 118px + 10px);
+  width: 78px;
+}
+
+@media (max-width: 520px) {
+  .glass::before,
+  .form-card::before {
+    width: 84px;
+  }
+
+  .glass::after,
+  .form-card::after {
+    display: none;
+  }
+}
+
 /* Hero copy inside the big glass panel. */
 .hero-eyebrow {
   font-family: var(--mono);
@@ -291,6 +373,17 @@
    wrap the regular-weight word in this span. */
 .hero-title__light {
   font-weight: 400;
+}
+
+/* On phones the 64px title and 56px padding overflow the panel. */
+@media (max-width: 520px) {
+  .glass--hero {
+    padding: 36px 24px 28px;
+  }
+
+  .hero-title {
+    font-size: 40px;
+  }
 }
 
 .hero-title--split span:last-child {
@@ -317,13 +410,12 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--avatar-glass);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #0a1030;
   overflow: hidden;
-  border: 2px solid rgba(255, 255, 255, 0.95);
+  border: 2px solid rgba(255, 200, 210, 0.7);
 }
 
 .user-pill__avatar img {
@@ -347,14 +439,16 @@
 .profile-circle {
   width: 36px;
   height: 36px;
+  padding: 0;
   border-radius: 50%;
-  background: #fff;
-  color: #0a1030;
+  background: var(--avatar-glass);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  border: none;
+  border: 1.5px solid rgba(255, 200, 210, 0.7);
   overflow: hidden;
 }
 
@@ -370,60 +464,154 @@
 }
 
 /* ============================================================
-   Search bar
+   Search and filter (SearchField, FilterButton, SearchFilterBar)
    ============================================================ */
 
-.searchbar {
+/* The floating bar. In the page like normal; once it would leave the screen it
+   pins under the nav (the sentinel above it tells us when) and gets a frosted,
+   full-width background. Its padding and margins never change, so pinning it
+   doesn't make the page jump. */
+.searchdock__sentinel {
+  height: 0;
+}
+
+.searchdock {
+  position: sticky;
+  top: var(--topnav-h);
+  z-index: 45; /* over the page and huskies, under the nav (50) */
+  isolation: isolate;
+  margin: 0 0 20px;
+  padding: 10px 0;
+}
+
+/* The pinned background: as wide as the window and shown only while pinned. It
+   starts as exactly the nav's tint and blur, so the two join with no seam, then
+   fades out downward (the tint and the blur both, via the mask) instead of ending
+   in an edge. It reaches a little below the bar so the fade has room. */
+.searchdock::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -1px; /* overlaps the nav by a pixel, so no hairline shows where they meet */
+  bottom: -40px;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  background: rgba(10, 3, 6, 0.55);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  -webkit-mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 52px), transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0, #000 calc(100% - 52px), transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.searchdock--stuck::before {
+  opacity: 1;
+}
+
+.searchdock__row {
   display: flex;
   align-items: center;
   gap: 16px;
-  margin: 8px 0 28px;
 }
 
-.searchbar__field {
+.searchfield {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 10px 18px;
-  background: #92b7eb;
-  color: #0a1030;
-  border: 1px solid #1f4fff;
+  background: rgba(10, 3, 6, 0.6);
+  color: #f7dde2;
+  border: 1px solid rgba(255, 200, 210, 0.4);
   border-radius: var(--radius-pill);
+  transition: border-color var(--dur-base), box-shadow var(--dur-base);
 }
 
-.searchbar__field svg {
+.searchfield:focus-within {
+  border-color: #ff3b52;
+  box-shadow: 0 0 0 3px rgba(255, 59, 82, 0.25);
+}
+
+.searchfield svg {
   flex-shrink: 0;
   color: #fff;
 }
 
-.searchbar__input {
+.searchfield__input {
   flex: 1;
+  min-width: 0;
   background: transparent;
   border: none;
   outline: none;
-  color: #0a1030;
+  color: #fff;
   font-family: var(--mono);
   font-size: 14px;
 }
 
-.searchbar__input::placeholder {
-  color: rgba(10, 16, 48, 0.6);
+.searchfield__input::placeholder {
+  color: rgba(247, 221, 226, 0.6);
 }
 
-.searchbar__filter {
-  background: transparent;
-  border: none;
-  color: #fff;
-  cursor: pointer;
-  padding: 6px;
+/* The filters button: a glass circle with sliders whose knobs are the brand red.
+   Fills with red while the panel is open; the badge counts active filters. */
+.filterbutton {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  color: #fff;
+  background: rgba(255, 140, 160, 0.12);
+  border: 1px solid rgba(255, 200, 210, 0.4);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast);
 }
 
-.searchbar__filter:hover {
-  opacity: 0.85;
+.filterbutton:hover {
+  background: rgba(255, 140, 160, 0.22);
+}
+
+.filterbutton:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.filterbutton--open {
+  background: rgba(255, 59, 82, 0.3);
+  border-color: #ff5a70;
+}
+
+.filterbutton__knob {
+  fill: var(--brand);
+  stroke: #fff;
+  stroke-width: 1.6;
+}
+
+.filterbutton__badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  background: var(--brand);
+  color: #fff;
+  border-radius: 9px;
+  box-shadow: 0 0 0 2px #1a060c;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 /* ============================================================
@@ -473,46 +661,34 @@
 }
 
 .item-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px;
+  gap: 12px;
+  padding: 8px 8px 16px;
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  border-radius: var(--radius-md);
+  border-radius: 20px;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   color: #fff;
   text-decoration: none;
-  min-height: 300px;
 }
 
 .item-card:hover {
-  background: rgba(160, 200, 250, 0.35);
+  background: rgba(255, 170, 185, 0.22);
 }
 
-.item-card__title {
-  font-family: var(--mono);
-  font-size: 13px;
-  font-weight: 700;
-  color: #fff;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.item-card__meta {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.85);
-  line-height: 1.4;
+/* Wraps the photo so the price tag and Sold stamp can overhang its edge. */
+.item-card__media {
+  position: relative;
 }
 
 .item-card__photo {
-  margin-top: auto;
-  aspect-ratio: 1;
+  aspect-ratio: 4 / 3;
   width: 100%;
-  background: #cfe8f4;
-  border-radius: var(--radius-sm);
+  background: #ffe3e7;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -525,6 +701,65 @@
   object-fit: cover;
 }
 
+/* The price, on a tag that hangs off the photo's top-right corner. The outer
+   span carries the shadow (a clip-path would cut it off on the inner one). */
+.item-card__tag {
+  position: absolute;
+  top: 12px;
+  right: -6px;
+  rotate: 4deg;
+  transform-origin: 8px 50%;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+}
+
+.item-card__tag > span {
+  position: relative;
+  display: block;
+  padding: 7px 12px 7px 21px;
+  background: var(--brand);
+  color: #fff;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%);
+}
+
+.item-card__tag > span::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.item-card__body {
+  display: grid;
+  gap: 4px;
+  padding: 0 8px;
+}
+
+.item-card__title {
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  line-height: 1.3;
+}
+
+.item-card__meta {
+  font-family: var(--sans);
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* "Sold": inline pill next to the title on the listing page; stamped across
+   the photo on cards (see .item-card .item-card__sold). */
 .item-card__sold {
   display: inline-block;
   font-family: var(--mono);
@@ -536,6 +771,19 @@
   border-radius: var(--radius-sm);
   text-transform: uppercase;
   margin-left: 8px;
+}
+
+.item-card .item-card__sold {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  margin: 0;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(10, 3, 6, 0.82);
+  border: 2px solid #fff;
+  rotate: -8deg;
 }
 
 /* ============================================================
@@ -552,6 +800,8 @@
    ============================================================ */
 
 .form-card {
+  position: relative;
+  overflow: hidden;
   max-width: 480px;
   margin: 0 auto;
   padding: 32px;
@@ -595,7 +845,6 @@
 }
 
 .form-stack input:not([type='checkbox']):not([type='radio']):not([type='file']),
-.form-stack select,
 .form-stack textarea {
   padding: 10px 14px;
   background: rgba(255, 255, 255, 0.1);
@@ -614,7 +863,6 @@
 }
 
 .form-stack input:focus,
-.form-stack select:focus,
 .form-stack textarea:focus {
   outline: 2px solid var(--brand);
   outline-offset: 1px;
@@ -735,7 +983,7 @@
 
 .listing-photo {
   aspect-ratio: 1;
-  background: #cfe8f4;
+  background: #ffe3e7;
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
@@ -883,24 +1131,49 @@
   border-color: var(--brand);
 }
 
-.feed-layout {
+/* The filter panel: a wide glass strip above the results, laid out in columns. */
+.feed-filters {
   display: grid;
-  grid-template-columns: 260px 1fr;
-  gap: 32px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 32px;
   align-items: start;
+  margin: 12px 0 0;
+  padding: 20px 24px 24px;
+  /* Pinned, the panel is part of the floating bar, so it must never outgrow the
+     screen: it scrolls inside itself instead. */
+  max-height: calc(100vh - var(--topnav-h) - 96px);
+  overflow-y: auto;
+  background: rgba(26, 6, 12, 0.55);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--glass-shadow);
 }
 
-@media (max-width: 760px) {
-  .feed-layout {
-    grid-template-columns: 1fr;
+.feed-filters__header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.feed-filters__wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 900px) {
+  .feed-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-.feed-filters {
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: var(--radius-md);
-  padding: 18px;
+@media (max-width: 560px) {
+  .feed-filters {
+    grid-template-columns: 1fr;
+    padding: 18px;
+  }
 }
 
 .feed-filters summary {
@@ -914,7 +1187,7 @@
 .feed-filters fieldset {
   border: none;
   padding: 0;
-  margin: 0 0 16px;
+  margin: 0;
 }
 
 .feed-filters legend {
@@ -945,7 +1218,7 @@
    originals from main, recolored from NEU red to the theme blue. */
 .feed-filters__heading {
   font-size: 18px;
-  margin-bottom: 14px;
+  margin: 0;
 }
 
 .feed-status {
@@ -965,7 +1238,6 @@
 .price-slider {
   position: relative;
   height: 24px;
-  max-width: 260px;
   margin-bottom: 8px;
 }
 
@@ -1033,32 +1305,20 @@
   cursor: pointer;
 }
 
+/* The Feed's campus filter: the Select, a little smaller than in forms. */
 .campus-filter {
-  display: block;
-  margin-bottom: 16px;
-  font-family: var(--mono);
+  margin: 0;
+}
+
+.campus-filter .select__label {
   font-size: 11px;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
 }
 
-.campus-filter strong {
-  font-weight: 400;
-}
-
-.campus-filter select {
-  display: block;
-  width: 100%;
-  margin-top: 6px;
-  padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: var(--radius-sm);
-  color: #fff;
+.campus-filter .select__button {
+  padding-top: 8px;
+  padding-bottom: 8px;
   font-size: 13px;
-  text-transform: none;
-  letter-spacing: 0;
 }
 
 .avatar {
@@ -1068,13 +1328,18 @@
 }
 
 .avatar-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #fff;
-  color: #0a1030;
-  font-weight: 700;
-  font-family: var(--sans);
+  overflow: hidden;
+  background: var(--avatar-glass);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 2px solid rgba(255, 200, 210, 0.6);
+}
+
+/* The default husky fills whatever circle it's put in. */
+.default-avatar {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 /* ============================================================
@@ -1107,7 +1372,7 @@
   padding: 6px;
   display: flex;
   flex-direction: column;
-  background: rgba(10, 22, 60, 0.82);
+  background: rgba(26, 6, 12, 0.82);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
   backdrop-filter: blur(24px);
@@ -1128,7 +1393,7 @@
   gap: 2px;
   padding: 10px 12px 12px;
   margin-bottom: 4px;
-  border-bottom: 1px solid rgba(180, 210, 255, 0.25);
+  border-bottom: 1px solid rgba(255, 200, 210, 0.25);
 }
 
 .profile-menu__name {
@@ -1163,15 +1428,144 @@
 
 .profile-menu__item:hover,
 .profile-menu__item:focus-visible {
-  background: rgba(58, 102, 255, 0.4);
+  background: rgba(255, 59, 82, 0.35);
   outline: none;
 }
 
 .profile-menu__item--logout {
   margin-top: 4px;
-  border-top: 1px solid rgba(180, 210, 255, 0.25);
+  border-top: 1px solid rgba(255, 200, 210, 0.25);
   border-radius: 0 0 var(--radius-sm) var(--radius-sm);
   color: #ffd27a;
+}
+
+/* ============================================================
+   Select (custom dropdown, src/components/ui/Select.jsx)
+   The button looks like a text field; the list looks like the profile menu.
+   ============================================================ */
+
+.select {
+  /* The arrow always sits this far from the right edge, whatever the width. */
+  --select-inset: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.select__label {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.select__button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px var(--select-inset) 10px 14px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast);
+}
+
+.select__button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.select__button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.select__button--open {
+  border-color: #ff5a70;
+}
+
+.select__button--placeholder .select__value {
+  color: var(--text-muted);
+}
+
+.select__button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.select__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select__chevron {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.select__button--open .select__chevron {
+  transform: rotate(180deg);
+}
+
+/* The list: same glass panel as the profile menu. Positioned by the component
+   (it sits in a portal on <body>, so no card can clip it). */
+.select__panel {
+  position: fixed;
+  z-index: 60; /* over the sticky nav (50) and the husky layer (40) */
+  box-sizing: border-box;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgba(26, 6, 12, 0.9);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  box-shadow: var(--glass-shadow);
+  animation: profile-menu-in 0.16s ease-out;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 200, 210, 0.4) transparent;
+}
+
+.select__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.select__option[data-active] {
+  background: rgba(255, 59, 82, 0.35);
+}
+
+.select__option[aria-selected='true'] {
+  font-weight: 700;
+}
+
+.select__check {
+  flex: none;
+  width: 14px;
+  height: 14px;
 }
 
 /* ============================================================
@@ -1200,15 +1594,20 @@
    Sell form + live preview
    ============================================================ */
 
-.sell-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
-  gap: 32px;
-  align-items: start;
-}
-
 .sell-form {
   gap: 0;
+}
+
+/* The Post button sits in the bottom-right corner, right where the glass huskies
+   stand, so this panel has extra room under it and its huskies peek up from
+   lower down instead (see the glass husky rules above). */
+.glass--panel.sell-form {
+  padding-bottom: 84px;
+}
+
+.sell-form::before,
+.sell-form::after {
+  bottom: -34px;
 }
 
 .sell-section {
@@ -1216,7 +1615,7 @@
   flex-direction: column;
   gap: 18px;
   padding: 28px 0;
-  border-bottom: 1px solid rgba(180, 210, 255, 0.22);
+  border-bottom: 1px solid rgba(255, 200, 210, 0.22);
 }
 
 .sell-section:first-child {
@@ -1292,18 +1691,19 @@
 
 .sell-photo {
   display: flex;
-  align-items: flex-end;
-  gap: 16px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 12px;
 }
 
+/* The upload box fills the width of the section, like the fields above it. */
 .form-stack .sell-photo__drop {
-  width: 200px;
-  aspect-ratio: 1;
+  position: relative;
+  width: 100%;
+  min-height: 180px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px dashed rgba(180, 210, 255, 0.6);
+  border: 1.5px dashed rgba(255, 200, 210, 0.6);
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.06);
   overflow: hidden;
@@ -1313,14 +1713,44 @@
 
 .form-stack .sell-photo__drop:hover,
 .form-stack .sell-photo__drop:has(input:focus-visible) {
-  background: rgba(58, 102, 255, 0.18);
+  background: rgba(255, 59, 82, 0.18);
   border-color: #fff;
+}
+
+/* A file is being dragged over the box: light it up and say what will happen. */
+.form-stack .sell-photo__drop--dragging {
+  background: rgba(255, 59, 82, 0.28);
+  border-color: #fff;
+}
+
+.form-stack .sell-photo__drop--dragging .sell-photo__empty {
+  visibility: hidden; /* the overlay takes over, so the two texts don't overlap */
+}
+
+.sell-photo__overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(26, 6, 12, 0.7);
+  color: #fff;
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  pointer-events: none; /* so the box underneath keeps getting the drag events */
+}
+
+/* Once there's a photo, the box becomes a frame that shows all of it. */
+.form-stack .sell-photo__drop--filled {
+  min-height: 0;
+  height: clamp(220px, 40vw, 340px);
+  border-style: solid;
+  background: rgba(0, 0, 0, 0.25);
 }
 
 .sell-photo__drop img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .sell-photo__empty {
@@ -1330,11 +1760,13 @@
   gap: 8px;
   text-align: center;
   color: #fff;
+  font-size: 14px;
+  letter-spacing: 0.1em;
   padding: 16px;
 }
 
 .sell-photo__empty small {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-muted);
   text-transform: none;
   letter-spacing: 0;
@@ -1349,15 +1781,8 @@
 
 .sell-photo__actions {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  flex-wrap: wrap;
   gap: 8px;
-}
-
-.form-stack .sell-photo__camera {
-  flex-direction: row;
-  color: #fff;
-  font-size: 11px;
 }
 
 .sell-form .form-message {
@@ -1370,17 +1795,9 @@
   justify-content: flex-end;
 }
 
-/* The preview sticks beside the form while you scroll it. */
+/* "How it shows in the feed": the card sits under the form, at its real size. */
 .sell-preview {
-  position: sticky;
-  top: 24px;
-}
-
-.sell-preview__caption {
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--text-muted);
-  margin-bottom: 10px;
+  max-width: 260px;
 }
 
 .sell-preview .item-card {
@@ -1388,22 +1805,12 @@
 }
 
 @media (max-width: 860px) {
-  .sell-layout {
-    grid-template-columns: 1fr;
-  }
-
-  /* On phones the preview sits under the form as a last check before posting. */
-  .sell-preview {
-    position: static;
-    max-width: 220px;
-  }
-
   .sell-row {
     grid-template-columns: 1fr;
   }
 
   .glass--panel.sell-form {
-    padding: 28px 20px;
+    padding: 28px 20px 84px;
   }
 }
 
@@ -1439,7 +1846,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .profile-menu__panel {
+  .profile-menu__panel,
+  .select__panel {
     animation: none;
   }
 }

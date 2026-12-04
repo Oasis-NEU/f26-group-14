@@ -8,6 +8,7 @@ import TopBar from '../components/ui/TopBar'
 import TopNav from '../components/ui/TopNav'
 import GlassCard from '../components/ui/GlassCard'
 import Button from '../components/ui/Button'
+import Loader from '../components/ui/Loader'
 import UserPill from '../components/ui/UserPill'
 import ItemCard from '../components/ui/ItemCard'
 
@@ -109,7 +110,7 @@ function MemberHotDeals({ session }) {
       </GlassCard>
 
       {loading ? (
-        <p className="state">Loading deals...</p>
+        <Loader label="Loading deals" />
       ) : error ? (
         <p className="state">Couldn't load deals: {error}</p>
       ) : deals.length === 0 ? (

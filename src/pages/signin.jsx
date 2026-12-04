@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import useAsyncAction from '../lib/useAsyncAction'
 import VerifyCodeForm from '../components/auth/VerifyCodeForm'
 import PageShell from '../components/ui/PageShell'
 import TopBar from '../components/ui/TopBar'
@@ -12,23 +13,20 @@ import Button from '../components/ui/Button'
 export default function SignIn() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [unverified, setUnverified] = useState(false)
   const [needsVerifying, setNeedsVerifying] = useState(false)
   const location = useLocation()
 
-  async function handleSubmit(event) {
-    event.preventDefault()
-
-    setLoading(true)
+  // Each button that talks to Supabase runs through useAsyncAction: one request at a
+  // time, and the button shows (and is disabled for) exactly as long as it's in flight.
+  const [signIn, signingIn] = useAsyncAction(async () => {
     setMessage('')
     setUnverified(false)
     const { error } = await supabase.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
       password,
     })
-    setLoading(false)
 
     if (!error) return
 
@@ -40,9 +38,9 @@ export default function SignIn() {
     } else {
       setMessage(error.message)
     }
-  }
+  })
 
-  async function handleSendVerifyCode() {
+  const [sendVerifyCode, sendingCode] = useAsyncAction(async () => {
     const cleanEmail = email.trim().toLowerCase()
     setEmail(cleanEmail)
     const { error } = await supabase.auth.resend({ type: 'signup', email: cleanEmail })
@@ -51,6 +49,11 @@ export default function SignIn() {
     } else {
       setNeedsVerifying(true)
     }
+  })
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    signIn()
   }
 
   if (needsVerifying) {
@@ -97,15 +100,15 @@ export default function SignIn() {
             />
           </label>
 
-          <Button type="submit" variant="primary" size="lg" disabled={loading}>
-            {loading ? 'Signing in...' : 'Sign in'}
+          <Button type="submit" variant="primary" size="lg" pending={signingIn} pendingLabel="Signing in...">
+            Sign in
           </Button>
         </form>
 
         {message && <p className="form-message" style={{ marginTop: 16 }}>{message}</p>}
         {unverified && (
           <div style={{ marginTop: 12 }}>
-            <Button variant="outline" onClick={handleSendVerifyCode}>
+            <Button variant="outline" onClick={sendVerifyCode} pending={sendingCode} pendingLabel="Sending code...">
               Email me a verification code
             </Button>
           </div>

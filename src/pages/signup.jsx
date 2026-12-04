@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import useAsyncAction from '../lib/useAsyncAction'
 import VerifyCodeForm from '../components/auth/VerifyCodeForm'
 import { CAMPUS_NAMES } from '../lib/listingOptions'
 import PageShell from '../components/ui/PageShell'
 import TopBar from '../components/ui/TopBar'
 import Button from '../components/ui/Button'
+import Select from '../components/ui/Select'
 
 const MIN_PASSWORD_LENGTH = 8
 
@@ -18,7 +20,6 @@ export default function SignUp() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [codeSentTo, setCodeSentTo] = useState('')
   const location = useLocation()
@@ -31,8 +32,8 @@ export default function SignUp() {
     return ''
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault()
+  // One sign-up request at a time; the button follows it (see useAsyncAction).
+  const [signUp, signingUp] = useAsyncAction(async () => {
     const cleanEmail = email.trim().toLowerCase()
 
     const problem = validate(cleanEmail)
@@ -41,7 +42,6 @@ export default function SignUp() {
       return
     }
 
-    setLoading(true)
     setMessage('')
     const { data, error } = await supabase.auth.signUp({
       email: cleanEmail,
@@ -50,7 +50,6 @@ export default function SignUp() {
         data: { first_name: firstName.trim(), last_name: lastName.trim(), campus },
       },
     })
-    setLoading(false)
 
     if (error) {
       setMessage(error.message)
@@ -59,6 +58,11 @@ export default function SignUp() {
     } else {
       setCodeSentTo(cleanEmail)
     }
+  })
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    signUp()
   }
 
   if (codeSentTo) {
@@ -94,15 +98,13 @@ export default function SignUp() {
             <input type="text" autoComplete="family-name" maxLength={50} value={lastName}
               onChange={(e) => setLastName(e.target.value)} />
           </label>
-          <label>
-            Campus (optional)
-            <select value={campus} onChange={(e) => setCampus(e.target.value)}>
-              <option value="">Choose later</option>
-              {CAMPUS_NAMES.map((name) => (
-                <option key={name} value={name}>{name}</option>
-              ))}
-            </select>
-          </label>
+          <Select
+            label="Campus (optional)"
+            value={campus}
+            onChange={setCampus}
+            options={CAMPUS_NAMES}
+            emptyLabel="Choose later"
+          />
           <label>
             Northeastern email
             <input type="email" autoComplete="email" placeholder="you@northeastern.edu" value={email}
@@ -119,8 +121,8 @@ export default function SignUp() {
               onChange={(e) => setConfirmPassword(e.target.value)} />
           </label>
 
-          <Button type="submit" variant="primary" size="lg" disabled={loading}>
-            {loading ? 'Creating account...' : 'Create account'}
+          <Button type="submit" variant="primary" size="lg" pending={signingUp} pendingLabel="Creating account...">
+            Create account
           </Button>
         </form>
 

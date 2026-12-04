@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { formatPrice } from '../lib/formatPrice'
 import PageShell from '../components/ui/PageShell'
+import Loader from '../components/ui/Loader'
 import TopNav from '../components/ui/TopNav'
 import OrdersToggle from '../components/ui/OrdersToggle'
 import ItemCard from '../components/ui/ItemCard'
@@ -59,7 +60,7 @@ export default function Orders({ session }) {
           <Button as={Link} to="/feed" variant="primary">Browse items</Button>
         </div>
       ) : loading ? (
-        <p className="state">Loading your listings...</p>
+        <Loader label="Loading your listings" />
       ) : error ? (
         <p className="state">Couldn't load your listings: {error}</p>
       ) : (

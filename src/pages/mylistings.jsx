@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import useAsyncAction from '../lib/useAsyncAction'
 import { formatPrice } from '../lib/formatPrice'
 import PageShell from '../components/ui/PageShell'
 import TopNav from '../components/ui/TopNav'
 import ItemCard from '../components/ui/ItemCard'
 import Button from '../components/ui/Button'
+import Loader from '../components/ui/Loader'
 import SellTabs from '../components/listings/SellTabs'
 
 // My listings (/sell/listings): everything the signed-in user has posted, split
@@ -15,7 +17,6 @@ export default function MyListings({ session }) {
   const [listings, setListings] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [busyId, setBusyId] = useState(null)
 
   useEffect(() => {
     let ignore = false
@@ -41,7 +42,6 @@ export default function MyListings({ session }) {
 
   async function toggleSold(listing) {
     const newStatus = listing.status === 'sold' ? 'available' : 'sold'
-    setBusyId(listing.id)
     setError('')
     const { error } = await supabase.from('listings').update({ status: newStatus }).eq('id', listing.id)
     if (error) {
@@ -49,7 +49,6 @@ export default function MyListings({ session }) {
     } else {
       setListings((current) => current.map((l) => (l.id === listing.id ? { ...l, status: newStatus } : l)))
     }
-    setBusyId(null)
   }
 
   const forSale = listings.filter((l) => l.status === 'available')
@@ -64,7 +63,7 @@ export default function MyListings({ session }) {
       </div>
 
       {loading ? (
-        <p className="state">Loading your listings...</p>
+        <Loader label="Loading your listings" />
       ) : listings.length === 0 ? (
         <div className="state">
           {error ? (
@@ -83,14 +82,12 @@ export default function MyListings({ session }) {
             title="For sale"
             listings={forSale}
             empty="Nothing for sale right now."
-            busyId={busyId}
             onToggleSold={toggleSold}
           />
           <ListingGroup
             title="Sold"
             listings={sold}
             empty="Nothing sold yet."
-            busyId={busyId}
             onToggleSold={toggleSold}
           />
         </>
@@ -99,7 +96,7 @@ export default function MyListings({ session }) {
   )
 }
 
-function ListingGroup({ title, listings, empty, busyId, onToggleSold }) {
+function ListingGroup({ title, listings, empty, onToggleSold }) {
   return (
     <section>
       <h2 className="section-heading">
@@ -109,38 +106,48 @@ function ListingGroup({ title, listings, empty, busyId, onToggleSold }) {
         <p className="feed-status">{empty}</p>
       ) : (
         <div className="item-grid">
-          {listings.map((listing) => {
-            const isSold = listing.status === 'sold'
-            return (
-              <div key={listing.id} className="my-listing">
-                <ItemCard
-                  title={listing.title}
-                  price={formatPrice(listing.price)}
-                  description={`${listing.campus} · ${listing.meetup_location}`}
-                  photoUrl={listing.photo_url}
-                  to={`/listing/${listing.id}`}
-                  sold={isSold}
-                />
-                <div className="my-listing__actions">
-                  {!isSold && (
-                    <Button as={Link} to={`/listing/${listing.id}/edit`} variant="outline" size="sm">
-                      Edit
-                    </Button>
-                  )}
-                  <Button
-                    variant={isSold ? 'outline' : 'primary'}
-                    size="sm"
-                    disabled={busyId === listing.id}
-                    onClick={() => onToggleSold(listing)}
-                  >
-                    {isSold ? 'Relist' : 'Mark sold'}
-                  </Button>
-                </div>
-              </div>
-            )
-          })}
+          {listings.map((listing) => (
+            <MyListing key={listing.id} listing={listing} onToggleSold={onToggleSold} />
+          ))}
         </div>
       )}
     </section>
+  )
+}
+
+// One card with its Edit and Mark sold / Relist buttons. Each row has its own
+// useAsyncAction, so marking one listing sold never locks (or unlocks) another,
+// and the button label always shows the status the database last confirmed.
+function MyListing({ listing, onToggleSold }) {
+  const isSold = listing.status === 'sold'
+  const [toggle, toggling] = useAsyncAction(() => onToggleSold(listing))
+
+  return (
+    <div className="my-listing">
+      <ItemCard
+        title={listing.title}
+        price={formatPrice(listing.price)}
+        description={`${listing.campus} · ${listing.meetup_location}`}
+        photoUrl={listing.photo_url}
+        to={`/listing/${listing.id}`}
+        sold={isSold}
+      />
+      <div className="my-listing__actions">
+        {!isSold && (
+          <Button as={Link} to={`/listing/${listing.id}/edit`} variant="outline" size="sm">
+            Edit
+          </Button>
+        )}
+        <Button
+          variant={isSold ? 'outline' : 'primary'}
+          size="sm"
+          pending={toggling}
+          pendingLabel={isSold ? 'Relisting...' : 'Marking...'}
+          onClick={toggle}
+        >
+          {isSold ? 'Relist' : 'Mark sold'}
+        </Button>
+      </div>
+    </div>
   )
 }

@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import ProfileIcon from './ProfileIcon'
 import ProfileMenu from './ProfileMenu'
@@ -16,8 +17,22 @@ const NAV_LINKS = [
 ]
 
 export default function TopNav({ session }) {
+  const navRef = useRef(null)
+
+  // Publish the nav's real height as --topnav-h, so anything that floats under it
+  // (like the search bar) can sit flush against it, even when the nav wraps on a phone.
+  useLayoutEffect(() => {
+    const nav = navRef.current
+    if (!nav) return
+    const publish = () => document.documentElement.style.setProperty('--topnav-h', `${nav.offsetHeight}px`)
+    publish()
+    const observer = new ResizeObserver(publish)
+    observer.observe(nav)
+    return () => observer.disconnect()
+  }, [])
+
   return (
-    <nav className="topnav">
+    <nav className="topnav" ref={navRef}>
       <Link to="/" className="topnav__brand">
         Husky<strong>Exchange</strong>
       </Link>
