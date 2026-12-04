@@ -7,6 +7,12 @@ import { TestSessionProvider } from '../../test/renderWithSession'
 import { MessagesContext } from '../../lib/messagesContext'
 import ChatDock from './ChatDock'
 
+// Never load the real Supabase client in tests (CI has no .env, so it would throw).
+vi.mock('../../lib/supabase', async () => {
+  const { createSupabaseMock } = await import('../../test/supabaseMock')
+  return { supabase: createSupabaseMock() }
+})
+
 const SESSION = { user: { id: 'me' } }
 const conversation = {
   key: '5:o1',

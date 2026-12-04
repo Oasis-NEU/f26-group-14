@@ -5,6 +5,12 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import ConversationThread from './ConversationThread'
 
+// Never load the real Supabase client in tests (CI has no .env, so it would throw).
+vi.mock('../../lib/supabase', async () => {
+  const { createSupabaseMock } = await import('../../test/supabaseMock')
+  return { supabase: createSupabaseMock() }
+})
+
 const ME = 'me'
 const conversation = {
   key: '5:o1',

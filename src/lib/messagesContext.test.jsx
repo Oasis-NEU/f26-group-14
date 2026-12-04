@@ -7,6 +7,12 @@ import { TestSessionProvider } from '../test/renderWithSession'
 import { MessagesProvider, useMessages } from './messagesContext'
 import * as messagesApi from './messages'
 
+// Never load the real Supabase client in tests (CI has no .env, so it would throw).
+vi.mock('./supabase', async () => {
+  const { createSupabaseMock } = await import('../test/supabaseMock')
+  return { supabase: createSupabaseMock() }
+})
+
 vi.mock('./messages', async (importOriginal) => {
   const real = await importOriginal()
   return {
