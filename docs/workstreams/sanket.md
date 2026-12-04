@@ -37,6 +37,14 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Next / blocked on:** ...
 ```
 
+### 2026-12-04 — Greeting uses the profile name; nav picture fills its circle (HOME-02)
+
+- **Did:** The Home "Hello" pill read the first name from the sign-in metadata, which only sign-up writes. Settings saves names to `profiles`, so dashboard-made accounts (1 of the 4 live) saw the start of their email, and renamed users would see their old name. Home now gets `first_name` from the profile it already loads, and uses the email only as a last resort after the profile loads. Separately, the top-right profile picture sat inside a `<button>` with the browser's default 6px side padding, so the photo was squeezed to 24×34 inside the 36px circle. Added `padding: 0`.
+- **Files:** `src/pages/home.jsx`, `src/pages/home.test.jsx`, `src/App.css`
+- **Verified:** 2 new Home tests failed first, then passed. 255/255 tests, lint and build pass. Measured in a real browser (demo mode): the photo was 24×34 with white bands before, 36×36 filling the circle after.
+- **Decisions:** none.
+- **Next / blocked on:** two-account Realtime test; DATA-06 seed data.
+
 ### 2026-12-03 — Messaging merged and live; seller emails hidden again (MSG-01..05, DATA-14, #51, #52)
 
 - **Did:** Opened #51 (plan ticks) and #52 (messaging). CI failed on #52: four new test files loaded the real Supabase client, which throws in CI because CI has no `.env`. Added the standard `createSupabaseMock()` mock to them. Merged both after CI went green; Sanket asked to merge without waiting for review. Ticked MSG-01..05 and DATA-14.
