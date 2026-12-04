@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import useAsyncAction from '../lib/useAsyncAction'
 import { shrinkImage } from '../lib/shrinkImage'
 import { CAMPUS_NAMES } from '../lib/listingOptions'
 import { deleteAccount } from '../lib/deleteAccount'
@@ -10,6 +11,8 @@ import Avatar from '../components/ui/Avatar'
 import PageShell from '../components/ui/PageShell'
 import TopNav from '../components/ui/TopNav'
 import Button from '../components/ui/Button'
+import Select from '../components/ui/Select'
+import Loader from '../components/ui/Loader'
 import { MIN_PASSWORD_LENGTH, passwordProblem } from '../lib/password'
 import { announceProfileUpdate } from '../lib/profileEvents'
 import SignOutButton from '../components/auth/SignOutButton'
@@ -39,7 +42,6 @@ export default function Settings() {
   const [notifyNewMessages, setNotifyNewMessages] = useState(true)
   const [notifyReminders, setNotifyReminders] = useState(true)
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
   // true when `message` is a problem (shown as an alert), false when it's good news (a status).
   const [messageIsError, setMessageIsError] = useState(false)
@@ -107,9 +109,7 @@ export default function Settings() {
     input.value = ''
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault()
-
+  const [saveProfile, saving] = useAsyncAction(async () => {
     if (firstName.trim() === '') {
       showError('Please enter your first name.')
       return
@@ -128,7 +128,6 @@ export default function Settings() {
       return
     }
 
-    setSaving(true)
     setMessage('')
 
     let savedAvatarUrl = avatarUrl || null
@@ -140,7 +139,6 @@ export default function Settings() {
 
       if (uploadError) {
         showError(uploadError.message)
-        setSaving(false)
         return
       }
 
@@ -162,7 +160,6 @@ export default function Settings() {
       })
       .eq('id', userId)
 
-    setSaving(false)
     if (error) {
       showError(error.message)
       return
@@ -179,13 +176,18 @@ export default function Settings() {
     if (previewUrl) URL.revokeObjectURL(previewUrl)
     setPreviewUrl('')
     showSuccess('Saved!')
+  })
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    saveProfile()
   }
 
   return (
     <PageShell variant="gradient">
       <TopNav />
       {loading ? (
-        <p className="state">Loading...</p>
+        <Loader label="Loading settings" />
       ) : (
         <>
           <h1 className="page-title">Settings</h1>
@@ -199,7 +201,7 @@ export default function Settings() {
             <form className="form-stack" onSubmit={handleSubmit} noValidate>
               <fieldset>
                 <legend>Profile picture</legend>
-                <Avatar url={previewUrl || avatarUrl} name={firstName || '?'} />
+                <Avatar url={previewUrl || avatarUrl} name={firstName || '?'} seed={userId} />
                 <label className="photo-button">
                   Change picture
                   <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarChange} />
@@ -218,16 +220,14 @@ export default function Settings() {
                   onChange={(e) => setLastName(e.target.value)} />
               </label>
 
-              <label>
-                Campus (optional)
-                <select value={campus} onChange={(e) => setCampus(e.target.value)}>
-                  <option value="">Not set</option>
-                  {CAMPUS_NAMES.map((name) => (
-                    <option key={name} value={name}>{name}</option>
-                  ))}
-                </select>
-                <small className="form-help">Fills in automatically when you sell, and shows your campus first in the Feed.</small>
-              </label>
+              <Select
+                label="Campus (optional)"
+                value={campus}
+                onChange={setCampus}
+                options={CAMPUS_NAMES}
+                emptyLabel="Not set"
+                help="Fills in automatically when you sell, and shows your campus first in the Feed."
+              />
 
               <label>
                 Bio
@@ -292,8 +292,8 @@ export default function Settings() {
                 </label>
               </fieldset>
 
-              <Button type="submit" variant="primary" disabled={saving}>
-                {saving ? 'Saving...' : 'Save changes'}
+              <Button type="submit" variant="primary" pending={saving} pendingLabel="Saving...">
+                Save changes
               </Button>
             </form>
 
@@ -330,12 +330,9 @@ function ChangePasswordForm({ email }) {
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
 
-  async function handleSubmit(event) {
-    event.preventDefault()
-
+  const [savePassword, saving] = useAsyncAction(async () => {
     if (currentPassword === '') {
       setMessage('Please enter your current password.')
       return
@@ -354,18 +351,15 @@ function ChangePasswordForm({ email }) {
       return
     }
 
-    setSaving(true)
     setMessage('')
 
     const { error: checkError } = await supabase.auth.signInWithPassword({ email, password: currentPassword })
     if (checkError) {
-      setSaving(false)
       setMessage(checkError.code === 'invalid_credentials' ? 'Current password is incorrect.' : checkError.message)
       return
     }
 
     const { error } = await supabase.auth.updateUser({ password: newPassword })
-    setSaving(false)
 
     if (error) {
       setMessage(error.message)
@@ -375,6 +369,11 @@ function ChangePasswordForm({ email }) {
       setConfirmPassword('')
       setMessage('Password updated!')
     }
+  })
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    savePassword()
   }
 
   return (
@@ -395,8 +394,8 @@ function ChangePasswordForm({ email }) {
         <input type="password" autoComplete="new-password" value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)} />
       </label>
-      <Button type="submit" variant="primary" disabled={saving}>
-        {saving ? 'Saving...' : 'Update password'}
+      <Button type="submit" variant="primary" pending={saving} pendingLabel="Saving...">
+        Update password
       </Button>
       {message && <p className="form-message">{message}</p>}
     </form>

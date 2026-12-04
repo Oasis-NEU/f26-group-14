@@ -1,35 +1,49 @@
-/* HuskyExchange global theme.
-   The look matches the UI prototypes in src/components/ui/*.png: a dark
-   navy-to-blue gradient background, bold white headings in sans-serif, and
-   monospace body text. Shared component styles live here so pages stay
-   presentation-free. */
+/* HuskyExchange global theme: "Red Glass".
+   Frosted-glass panels on a black-to-crimson gradient (Northeastern red), bold
+   white sans-serif headings, and monospace for prices and small labels. The
+   layout follows the UI prototypes in src/components/ui/*.png, recolored from
+   their original blue. Shared component styles live in App.css and motion in
+   motion.css, so pages stay presentation-free. */
 
 :root {
   /* Palette */
-  --bg-top: #000000;
-  --bg-mid: #0a1030;
-  --bg-blue: #2563f0;
-  --bg-sky: #a7c6ec;
+  --bg-top: #050203;
+  --bg-mid: #1a060c;
+  --bg-red: #7a0f24;
+  --bg-rose: #c98a97;
 
   --text: #ffffff;
-  --text-muted: #c8d6ef;
+  --text-muted: #f0cfd5;
   --text-dim: rgba(255, 255, 255, 0.7);
 
-  --brand: #1f4fff;
-  --brand-hover: #3a66ff;
-  --brand-deep: #163fd6;
+  --brand: #c8102e;
+  --brand-hover: #de1f3c;
+  --brand-deep: #9e0c24;
 
-  --glass-bg: rgba(90, 140, 220, 0.18);
-  --glass-border: rgba(180, 210, 255, 0.55);
+  --glass-bg: rgba(255, 140, 160, 0.12);
+  --glass-border: rgba(255, 200, 210, 0.45);
   --glass-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
 
-  --card-bg: rgba(140, 180, 240, 0.28);
-  --card-border: rgba(210, 230, 255, 0.5);
+  /* Height of the sticky top nav. TopNav overwrites it with the real height (it wraps on phones). */
+  --topnav-h: 56px;
+
+  /* The glass circle behind a default avatar: rose-tinted, lighter toward the top-left. */
+  --avatar-glass: linear-gradient(135deg, rgba(255, 170, 190, 0.34), rgba(255, 110, 140, 0.12));
+
+  --card-bg: rgba(255, 150, 170, 0.14);
+  --card-border: rgba(255, 210, 218, 0.32);
 
   --radius-pill: 999px;
   --radius-lg: 28px;
   --radius-md: 14px;
   --radius-sm: 8px;
+
+  /* Motion. Every animation takes its timing from these (see src/motion.css). */
+  --dur-fast: 0.15s;
+  --dur-base: 0.25s;
+  --dur-slow: 0.5s;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;

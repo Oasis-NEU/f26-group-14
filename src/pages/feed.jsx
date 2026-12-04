@@ -5,9 +5,11 @@ import { formatPrice } from '../lib/formatPrice'
 import { toSearchPattern } from '../lib/search'
 import PageShell from '../components/ui/PageShell'
 import TopNav from '../components/ui/TopNav'
-import SearchBar from '../components/ui/SearchBar'
+import SearchFilterBar from '../components/ui/SearchFilterBar'
 import ItemCard from '../components/ui/ItemCard'
 import ChipFilter from '../components/ui/ChipFilter'
+import Select from '../components/ui/Select'
+import Loader from '../components/ui/Loader'
 import PriceRangeFilter from '../components/listings/PriceRangeFilter'
 import { useSession } from '../lib/auth'
 
@@ -113,7 +115,7 @@ export default function Feed() {
   const results = (
     <section>
       {loading ? (
-        <p className="feed-status">Loading listings...</p>
+        <Loader label="Loading listings" />
       ) : error ? (
         <p className="form-message">Couldn't load listings: {error}</p>
       ) : listings.length === 0 ? (
@@ -155,38 +157,48 @@ export default function Feed() {
 
       <h1 className="page-title">Item browser</h1>
 
-      <SearchBar
-        value={search}
-        onChange={setSearch}
-        onFilterClick={() => setFiltersOpen(!filtersOpen)}
-        placeholder="Search for a mini fridge, textbook, lamp..."
-      />
-
-      {filtersOpen ? (
-        <div className="feed-layout">
+      <SearchFilterBar
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search for a mini fridge, textbook, lamp..."
+        filtersOpen={filtersOpen}
+        filterCount={activeFilterCount}
+        onFilterToggle={() => setFiltersOpen(!filtersOpen)}
+        filtersId="feed-filters"
+      >
+        {/* The filters open as a wide panel above the results, so the grid below keeps its full width. */}
+        {filtersOpen && (
           <div id="feed-filters" className="feed-filters">
-            <h2 className="feed-filters__heading">
-              Filters{activeFilterCount > 0 && ` (${activeFilterCount})`}
-            </h2>
+            <div className="feed-filters__header">
+              <h2 className="feed-filters__heading">
+                Filters{activeFilterCount > 0 && ` (${activeFilterCount})`}
+              </h2>
+              {activeFilterCount > 0 && (
+                <button type="button" className="btn btn--outline btn--sm" onClick={clearFilters}>
+                  Clear filters
+                </button>
+              )}
+            </div>
 
-            <label className="campus-filter">
-              <strong>Campus</strong>
-              <select value={campus} onChange={(e) => setCampus(e.target.value)}>
-                <option value="">All campuses</option>
-                {CAMPUS_NAMES.map((name) => (
-                  <option key={name} value={name}>{name}</option>
-                ))}
-              </select>
-            </label>
-
-            <ChipFilter legend="Category" options={CATEGORIES} selected={categories} onChange={setCategories} />
-            <PriceRangeFilter
-              minPrice={minPrice}
-              maxPrice={maxPrice}
-              onMinChange={setMinPrice}
-              onMaxChange={setMaxPrice}
+            <Select
+              className="campus-filter"
+              label="Campus"
+              value={campus}
+              onChange={setCampus}
+              options={CAMPUS_NAMES}
+              emptyLabel="All campuses"
             />
-            {minAboveMax && <p className="form-message">Min price is higher than max price.</p>}
+
+            <div>
+              <PriceRangeFilter
+                minPrice={minPrice}
+                maxPrice={maxPrice}
+                onMinChange={setMinPrice}
+                onMaxChange={setMaxPrice}
+              />
+              {minAboveMax && <p className="form-message">Min price is higher than max price.</p>}
+            </div>
+
             <ChipFilter
               legend="Accepts"
               options={PAYMENT_METHODS}
@@ -194,17 +206,14 @@ export default function Feed() {
               onChange={setPaymentMethods}
             />
 
-            {activeFilterCount > 0 && (
-              <button type="button" className="btn btn--outline btn--sm" onClick={clearFilters}>
-                Clear filters
-              </button>
-            )}
+            <div className="feed-filters__wide">
+              <ChipFilter legend="Category" options={CATEGORIES} selected={categories} onChange={setCategories} />
+            </div>
           </div>
-          {results}
-        </div>
-      ) : (
-        results
-      )}
+        )}
+      </SearchFilterBar>
+
+      {results}
     </PageShell>
   )
 }

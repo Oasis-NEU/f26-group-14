@@ -4,6 +4,8 @@
 //
 //   username  - display name; falls back to '{USERNAME}' placeholder from the mock
 //   avatarUrl - optional profile image
+import DefaultAvatar from './DefaultAvatar'
+
 export default function UserPill({ username = '{USERNAME}', avatarUrl }) {
   return (
     <div className="user-pill">
@@ -11,10 +13,7 @@ export default function UserPill({ username = '{USERNAME}', avatarUrl }) {
         {avatarUrl ? (
           <img src={avatarUrl} alt="" />
         ) : (
-          <svg viewBox="0 0 44 44" aria-hidden="true">
-            <circle cx="22" cy="18" r="6" fill="#0a1030" />
-            <path d="M8 40c3-7 8-10 14-10s11 3 14 10" fill="#0a1030" />
-          </svg>
+          <DefaultAvatar seed={username} />
         )}
       </span>
       <span className="user-pill__label">Hello {username}</span>

@@ -1,0 +1,801 @@
+/* HuskyExchange motion.
+
+   Rules (docs/adr/0009-motion-and-animation.md, .claude/agents/design-system.md):
+   - Only `transform`, `opacity` and the standalone `translate`/`rotate`
+     properties animate, so nothing triggers layout.
+   - Timing comes from the tokens in index.css (--dur-*, --ease-*).
+   - Motion answers something the user did: arriving, hovering, picking,
+     pressing, waiting. Nothing loops except the loading indicators, the
+     ring decorations and the sign-in card that already floated.
+   - Every animation lives inside `no-preference`, so people who ask for
+     reduced motion get none of it. The loading dots and the button spinner
+     still show (static) so waiting is still visible.
+
+   Imported after App.css in App.jsx, so it can refine App.css rules. */
+
+/* ============================================================
+   Always on (static pieces of the loading UI)
+   ============================================================ */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Full-screen automatic glass doors. Closed: two steel-framed glass doors meet
+   in the middle with the name across them ("Husky" on the left door, "Exchange"
+   on the right) and a lobby glowing behind the glass. Open (--hide): the doors
+   slide apart, taking the name with them, and the lobby fades into the app.
+   Reduced motion gets a quick fade instead of the sliding. */
+.loading-screen {
+  --beat-ms: 0.25s; /* the name holds still for a beat... */
+  --door-ms: 1s; /* ...then the doors slide. Keep in step with EXIT_MS in LoadingScreen.jsx */
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  transition: visibility 0s linear calc(var(--beat-ms) + var(--door-ms));
+}
+
+.loading-screen--hide {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* The lobby seen through the glass: warm ceiling lights, wall panels, a polished
+   floor and a red carpet running to the door. All gradients, no images. */
+.loading-screen__lobby {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 34% 22% at 50% 5%, rgba(255, 228, 214, 0.75), transparent 70%),
+    radial-gradient(ellipse 22% 16% at 15% 7%, rgba(255, 205, 195, 0.42), transparent 70%),
+    radial-gradient(ellipse 22% 16% at 85% 7%, rgba(255, 205, 195, 0.42), transparent 70%),
+    radial-gradient(ellipse 40% 26% at 50% 53%, rgba(255, 190, 190, 0.28), transparent 72%),
+    linear-gradient(180deg, #3d0b17 0%, #5f1123 50%, #1c060b 50.3%, #0d0306 100%);
+}
+
+.loading-screen__lobby::before {
+  /* wall panels */
+  content: '';
+  position: absolute;
+  inset: 0 0 50% 0;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.045) 0 140px,
+    rgba(0, 0, 0, 0.24) 140px 143px
+  );
+}
+
+.loading-screen__lobby::after {
+  /* red carpet, wide at the door and narrowing into the distance */
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  bottom: 0;
+  background: linear-gradient(180deg, #7d1226, #c8102e 70%, #e0243f);
+  clip-path: polygon(47% 0, 53% 0, 76% 100%, 24% 100%);
+  opacity: 0.85;
+}
+
+.door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.1%; /* a hair of overlap so the middle never shows a gap */
+  box-sizing: border-box;
+  /* A slim white frame, slightly see-through so it stays visible without
+     shouting. It's a border, not a background, so the glass inside stays
+     see-through to the lobby. */
+  border: 3px solid;
+  border-image: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.6)) 1;
+  box-shadow: 0 0 50px rgba(0, 0, 0, 0.55);
+}
+
+.door--left {
+  left: 0;
+}
+
+.door--right {
+  right: 0;
+}
+
+/* The glass pane: frosted and tinted rose, like the glass windows in the app. */
+.door__glass {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(255, 140, 160, 0.16), rgba(255, 140, 160, 0.05) 50%, rgba(255, 140, 160, 0.12));
+  backdrop-filter: blur(6px) saturate(1.25);
+  -webkit-backdrop-filter: blur(6px) saturate(1.25);
+  box-shadow: inset 0 0 0 1px rgba(255, 200, 210, 0.2);
+}
+
+/* Each door keeps its text on the side nearest the middle, clear of the handle,
+   so the two halves read as one name across the gap. */
+.door--left .door__glass {
+  justify-content: flex-end;
+  padding: 0 clamp(46px, 4.5vw, 68px) 0 8px;
+}
+
+.door--right .door__glass {
+  justify-content: flex-start;
+  padding: 0 8px 0 clamp(46px, 4.5vw, 68px);
+}
+
+.door__label {
+  position: relative;
+  font-family: var(--sans);
+  font-size: clamp(24px, 6.2vw, 78px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  color: #fff;
+  white-space: nowrap;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.4);
+}
+
+.door__label strong {
+  font-weight: 800;
+}
+
+/* A slim white pull bar on each door, beside the gap (white like the name). */
+.door__handle {
+  position: absolute;
+  top: 35%;
+  height: 30%;
+  width: 5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #ffffff, #f3dde1);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.35);
+}
+
+.door--left .door__handle {
+  right: 28px;
+}
+
+.door--right .door__handle {
+  left: 28px;
+}
+
+/* Reduced motion: no sliding, just fade the doors and lobby away. */
+.loading-screen--hide .door,
+.loading-screen--hide .loading-screen__lobby {
+  opacity: 0;
+  transition: opacity 0.3s var(--beat-ms);
+}
+
+/* Bouncing dots, shared by the loading screen and the inline Loader */
+.loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px 0;
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.loader__dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.loader__dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff5a70;
+}
+
+.loader__dots--large i {
+  width: 10px;
+  height: 10px;
+}
+
+/* A button waiting on the backend: spinner after the label. */
+.btn--pending {
+  cursor: progress;
+}
+
+.btn--pending:disabled {
+  opacity: 0.85;
+}
+
+.btn--pending::after {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+}
+
+/* Photo placeholder's sun needs these to rotate/translate around its own centre. */
+.photo-sun {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* ============================================================
+   Cursor ripples (see src/lib/glassRipple.js)
+   ============================================================ */
+
+/* Fills the window it lives in and clips to its rounded corners. */
+.ripple-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  --rh: 350; /* hue; the script drifts it as the pointer moves */
+}
+
+.ripple-glow {
+  position: absolute;
+  left: -110px;
+  top: -110px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    hsl(var(--rh) 95% 62% / 0.34) 0%,
+    hsl(var(--rh) 95% 62% / 0.12) 38%,
+    transparent 68%
+  );
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.ripple-layer--on .ripple-glow {
+  opacity: 1;
+}
+
+.ripple {
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  margin: -90px 0 0 -90px;
+  border-radius: 50%;
+  border: 2px solid hsl(var(--rh) 100% 74% / 0.75);
+  background: radial-gradient(circle, hsl(var(--rh) 95% 62% / 0.22), transparent 62%);
+  animation: ripple-out 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+.ripple--tap {
+  width: 280px;
+  height: 280px;
+  margin: -140px 0 0 -140px;
+  animation-duration: 1.1s;
+}
+
+@keyframes ripple-out {
+  from { transform: scale(0.08); opacity: 0.95; }
+  to { transform: scale(1); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ripple-layer {
+    display: none;
+  }
+}
+
+/* ============================================================
+   Huskies (see components/ui/HuskyLayer.jsx)
+   ============================================================ */
+
+.husky-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 40; /* over the page, under the sticky nav (50) and the loading doors (1000) */
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+
+.husky {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.husky__coat {
+  fill: var(--coat, #8f9aa8);
+}
+
+.husky-runner {
+  position: absolute;
+  left: 0;
+  bottom: 10px;
+  width: 112px;
+  --coat: #8f9aa8;
+}
+
+.husky-runner--back .husky {
+  transform: scaleX(-1); /* face left when running right-to-left */
+}
+
+.husky-peeker {
+  position: absolute;
+  bottom: 0;
+  transform: translateY(110%); /* hidden below the edge until its turn */
+}
+
+.husky-peeker--a {
+  left: 5%;
+  width: 84px;
+}
+
+.husky-peeker--b {
+  right: 7%;
+  width: 72px;
+}
+
+.husky-cheer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(8px, 3vw, 36px);
+}
+
+.husky-cheer__dog {
+  width: clamp(72px, 9vw, 112px);
+  transform: translateY(110%); /* below the edge until it jumps in */
+}
+
+@media (max-width: 520px) {
+  .husky-runner { width: 84px; }
+  .husky-peeker--b { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .husky-layer {
+    display: none;
+  }
+}
+
+/* ============================================================
+   Motion
+   ============================================================ */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ---------- Glass doors ---------- */
+
+  /* The name pulses while we wait (both halves in step, so it reads as one
+     word). It freezes where it is when loading ends, and slides away with the
+     doors. */
+  @keyframes label-pulse {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 1; }
+  }
+
+  .door__label {
+    animation: label-pulse 2.2s ease-in-out infinite;
+  }
+
+  .loading-screen--hide .door__label {
+    animation-play-state: paused;
+  }
+
+  /* Open: each door slides off its own side like an automatic door, after a
+     beat. Same specificity as the reduced-motion fade above, and later, so it
+     wins: slide instead of fade. */
+  .loading-screen--hide .door {
+    opacity: 1;
+    transition: transform var(--door-ms) cubic-bezier(0.65, 0, 0.2, 1) var(--beat-ms);
+  }
+
+  .loading-screen--hide .door--left {
+    transform: translateX(-102%);
+  }
+
+  .loading-screen--hide .door--right {
+    transform: translateX(102%);
+  }
+
+  /* The lobby behind them fades into the app while the doors are opening. */
+  .loading-screen--hide .loading-screen__lobby {
+    opacity: 0;
+    transition: opacity 0.7s ease-in calc(var(--beat-ms) + 0.2s);
+  }
+
+  /* ---------- Huskies ---------- */
+
+  /* Paused with the tab, so a hidden page does no animation work. */
+  .husky-layer--paused,
+  .husky-layer--paused * {
+    animation-play-state: paused !important;
+  }
+
+  /* The runner crosses the screen once, bobbing as it goes. The legs swing in
+     two alternating pairs, and the tail and head move with them. */
+  @keyframes husky-run {
+    from { transform: translateX(-140px); }
+    to { transform: translateX(calc(100vw + 20px)); }
+  }
+
+  @keyframes husky-run-back {
+    from { transform: translateX(calc(100vw + 20px)); }
+    to { transform: translateX(-140px); }
+  }
+
+  @keyframes husky-bob {
+    from { transform: translateY(0); }
+    to { transform: translateY(-7px); }
+  }
+
+  @keyframes husky-leg {
+    from { transform: rotate(-32deg); }
+    to { transform: rotate(32deg); }
+  }
+
+  @keyframes husky-tail {
+    from { transform: rotate(-10deg); }
+    to { transform: rotate(14deg); }
+  }
+
+  @keyframes husky-head {
+    from { transform: rotate(-2deg); }
+    to { transform: rotate(3deg); }
+  }
+
+  .husky-runner {
+    animation: husky-run 2.2s cubic-bezier(0.35, 0.05, 0.65, 0.95) forwards;
+    will-change: transform;
+  }
+
+  .husky-runner--back {
+    animation-name: husky-run-back;
+  }
+
+  .husky-runner__bob {
+    animation: husky-bob 0.16s ease-out infinite alternate;
+  }
+
+  .husky__leg {
+    animation: husky-leg 0.17s ease-in-out infinite alternate;
+  }
+
+  .husky__leg--b {
+    animation-direction: alternate-reverse;
+  }
+
+  .husky__tail {
+    transform-origin: 26px 38px;
+    animation: husky-tail 0.2s ease-in-out infinite alternate;
+  }
+
+  .husky__head {
+    transform-origin: 84px 40px;
+    animation: husky-head 0.17s ease-in-out infinite alternate;
+  }
+
+  /* Opening act: each husky pops up, then jumps three times (tilting a little
+     on the way), then ducks away. Each keyframe's easing is for the stretch
+     that follows it, so rises slow down at the top and falls speed up. */
+  @keyframes husky-hop {
+    0% { transform: translateY(110%) rotate(0deg); animation-timing-function: ease-out; }
+    14% { transform: translateY(0) rotate(0deg); animation-timing-function: ease-out; }
+    26% { transform: translateY(-90px) rotate(-8deg); animation-timing-function: ease-in; }
+    38% { transform: translateY(0) rotate(0deg); animation-timing-function: ease-out; }
+    50% { transform: translateY(-90px) rotate(8deg); animation-timing-function: ease-in; }
+    62% { transform: translateY(0) rotate(0deg); animation-timing-function: ease-out; }
+    74% { transform: translateY(-90px) rotate(-8deg); animation-timing-function: ease-in; }
+    86% { transform: translateY(0) rotate(0deg); animation-timing-function: ease-in; }
+    100% { transform: translateY(110%) rotate(0deg); }
+  }
+
+  /* Starts when the doors start sliding (after the beat). */
+  .husky-cheer__dog {
+    animation: husky-hop 2.6s linear forwards;
+    animation-delay: calc(0.35s + var(--i) * 0.12s);
+    will-change: transform;
+  }
+
+  /* The peekers pop up over the bottom edge, look left and right, then duck
+     again. They stay hidden most of the cycle, and their coat slowly changes
+     color (the only non-transform animation, on a few tiny shapes). */
+  @keyframes husky-peek {
+    0%, 56% { transform: translateY(110%) rotate(0deg); }
+    62% { transform: translateY(-6%) rotate(0deg); }
+    66% { transform: translateY(3%) rotate(0deg); }
+    72% { transform: translateY(0) rotate(-7deg); }
+    79% { transform: translateY(0) rotate(7deg); }
+    86% { transform: translateY(0) rotate(0deg); }
+    90% { transform: translateY(0) rotate(0deg); }
+    97%, 100% { transform: translateY(110%) rotate(0deg); }
+  }
+
+  @keyframes husky-coat {
+    0%, 100% { fill: #8f9aa8; }
+    20% { fill: #d6203a; }
+    40% { fill: #5d6674; }
+    60% { fill: #e0536a; }
+    80% { fill: #b8c0cc; }
+  }
+
+  .husky-peeker {
+    transform-origin: 50% 100%;
+    animation: husky-peek 17s ease-in-out 5s infinite;
+    will-change: transform;
+  }
+
+  .husky-peeker--b {
+    animation-duration: 23s;
+    animation-delay: 11s;
+  }
+
+  .husky--shifting .husky__coat {
+    animation: husky-coat 14s linear infinite;
+  }
+
+  .husky-peeker--b.husky--shifting .husky__coat {
+    animation-delay: -6s;
+  }
+
+  /* ---------- Page changes (see src/lib/useRouteTransition.js) ---------- */
+
+  /* The browser cross-fades the old and new page. The nav keeps its own
+     name during the transition so it stays put instead of fading. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.35s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .route-transitioning .topnav {
+    view-transition-name: topnav;
+  }
+
+  ::view-transition-group(topnav) {
+    animation-duration: 0s;
+  }
+
+  /* ---------- Loading ---------- */
+
+  @keyframes dot-bounce {
+    0%, 70%, 100% { transform: translateY(0); }
+    35% { transform: translateY(-7px); }
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .loader__dots i {
+    animation: dot-bounce 1s ease-in-out infinite;
+  }
+
+  .loader__dots i:nth-child(2) { animation-delay: 0.12s; }
+  .loader__dots i:nth-child(3) { animation-delay: 0.24s; }
+
+  .btn--pending::after {
+    animation: spin 0.7s linear infinite;
+  }
+
+  /* ---------- Cards ---------- */
+
+  /* New cards pop in one after another. `backwards` (not `both`) so the
+     card's normal styles, including the hover lift, take over afterwards.
+     Cards that are already on screen don't replay when a filter changes. */
+  @keyframes card-pop {
+    from { opacity: 0; transform: translateY(14px) scale(0.96); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .item-grid > *,
+  .hotdeals-grid > * {
+    animation: card-pop 0.5s var(--ease-spring) backwards;
+    animation-delay: calc(var(--i, 8) * 50ms);
+  }
+
+  .item-grid > :nth-child(1), .hotdeals-grid > :nth-child(1) { --i: 0; }
+  .item-grid > :nth-child(2), .hotdeals-grid > :nth-child(2) { --i: 1; }
+  .item-grid > :nth-child(3), .hotdeals-grid > :nth-child(3) { --i: 2; }
+  .item-grid > :nth-child(4), .hotdeals-grid > :nth-child(4) { --i: 3; }
+  .item-grid > :nth-child(5), .hotdeals-grid > :nth-child(5) { --i: 4; }
+  .item-grid > :nth-child(6), .hotdeals-grid > :nth-child(6) { --i: 5; }
+  .item-grid > :nth-child(7), .hotdeals-grid > :nth-child(7) { --i: 6; }
+  .item-grid > :nth-child(8), .hotdeals-grid > :nth-child(8) { --i: 7; }
+
+  .item-card {
+    transition:
+      transform var(--dur-base) var(--ease-spring),
+      background var(--dur-base),
+      box-shadow var(--dur-base);
+  }
+
+  a.item-card:hover {
+    transform: translateY(-5px) rotate(-0.4deg);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  }
+
+  a.item-card:active {
+    transform: translateY(-1px) scale(0.985);
+  }
+
+  /* Hovering a card makes its price tag swing and the placeholder sun bob. */
+  @keyframes tag-swing {
+    0% { transform: rotate(0); }
+    20% { transform: rotate(-10deg); }
+    45% { transform: rotate(7deg); }
+    70% { transform: rotate(-3deg); }
+    100% { transform: rotate(0); }
+  }
+
+  @keyframes sun-bob {
+    from { transform: translateY(0); }
+    to { transform: translateY(-5px) scale(1.08); }
+  }
+
+  a.item-card:hover .item-card__tag {
+    animation: tag-swing 0.8s var(--ease-out);
+  }
+
+  a.item-card:hover .photo-sun {
+    animation: sun-bob 0.7s ease-in-out infinite alternate;
+  }
+
+  /* "Sold" is stamped onto the photo. Plays when the card appears, which is
+     also right after you mark something sold. */
+  @keyframes stamp-in {
+    0% { opacity: 0; transform: scale(2.6); }
+    60% { opacity: 1; transform: scale(0.9); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  .item-card .item-card__sold {
+    animation: stamp-in 0.45s var(--ease-out) 0.2s backwards;
+  }
+
+  /* ---------- Buttons ---------- */
+
+  .btn {
+    position: relative;
+    overflow: hidden;
+    transition:
+      background var(--dur-fast),
+      border-color var(--dur-fast),
+      transform var(--dur-fast) var(--ease-spring);
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  /* A light sweep crosses the primary button on hover. */
+  .btn--primary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+    transform: translateX(-120%);
+    pointer-events: none;
+  }
+
+  .btn--primary:hover:not(:disabled)::before {
+    transform: translateX(120%);
+    transition: transform 0.7s var(--ease-out);
+  }
+
+  /* ---------- Glass huskies ---------- */
+
+  /* The glass huskies bob very slightly, out of step with each other. */
+  @keyframes glass-husky-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+
+  .glass::before,
+  .form-card::before {
+    animation: glass-husky-bob 5s ease-in-out infinite;
+  }
+
+  .glass::after,
+  .form-card::after {
+    animation: glass-husky-bob 5s ease-in-out -2.3s infinite;
+  }
+
+  /* ---------- Filters ---------- */
+
+  /* The panel drops in under the search bar. */
+  @keyframes filters-in {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .feed-filters {
+    animation: filters-in 0.25s var(--ease-out);
+  }
+
+  /* On hover the slider knobs slide along their lines. */
+  .filterbutton__knob {
+    transition: transform 0.3s var(--ease-spring);
+  }
+
+  .filterbutton:hover .filterbutton__knob--1 { transform: translateX(-7px); }
+  .filterbutton:hover .filterbutton__knob--2 { transform: translateX(8px); }
+  .filterbutton:hover .filterbutton__knob--3 { transform: translateX(-8px); }
+
+  /* ---------- Small touches ---------- */
+
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0); }
+    25% { transform: rotate(-6deg) scale(1.06); }
+    60% { transform: rotate(4deg) scale(1.06); }
+  }
+
+  .topnav__brand:hover strong {
+    display: inline-block;
+    animation: wiggle 0.5s var(--ease-out);
+  }
+
+  .profile-circle {
+    transition: transform var(--dur-base) var(--ease-spring);
+  }
+
+  .profile-circle:hover {
+    transform: scale(1.1) rotate(-5deg);
+  }
+
+  /* A picked chip pops. */
+  @keyframes chip-pop {
+    0% { transform: scale(0.9); }
+    60% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+  }
+
+  .chip-selected {
+    animation: chip-pop 0.3s var(--ease-spring);
+  }
+
+  /* Messages ("Saved!", errors) slide in so you notice them. */
+  @keyframes message-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .form-message {
+    animation: message-in var(--dur-base) var(--ease-out);
+  }
+
+  /* The corner rings drift slowly. `translate` composes with the rotation
+     already set on them. */
+  @keyframes ring-drift-a {
+    from { translate: 0 0; }
+    to { translate: -12px 16px; }
+  }
+
+  @keyframes ring-drift-b {
+    from { translate: 0 0; }
+    to { translate: 14px -12px; }
+  }
+
+  .page-shell__ring--top-right {
+    animation: ring-drift-a 9s ease-in-out infinite alternate;
+  }
+
+  .page-shell__ring--bottom-left {
+    animation: ring-drift-b 11s ease-in-out infinite alternate;
+  }
+}
