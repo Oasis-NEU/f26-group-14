@@ -70,6 +70,7 @@ const messages = [
   recipient_id: recipientId,
   body,
   created_at: new Date(Date.now() - minutesAgo * MINUTE_MS).toISOString(),
+  read_at: null,
 }))
 
 // ---------- PostgREST-style filtering (just what the app uses) ----------
@@ -82,6 +83,7 @@ function matches(value, filter) {
   const list = (text) => text.slice(1, -1).split(',').map((item) => item.replace(/^"|"$/g, ''))
 
   if (op === 'eq') return String(value) === arg
+  if (op === 'is') return arg === 'null' ? value == null : String(value) === arg
   if (op === 'gte') return Number(value) >= Number(arg)
   if (op === 'lte') return Number(value) <= Number(arg)
   if (op === 'in') return list(arg).includes(String(value))
@@ -292,9 +294,21 @@ const api = http.createServer(async (request, response) => {
 
   if (path === '/rest/v1/messages') {
     if (request.method === 'POST') {
-      const message = { ...json(), id: nextMessageId++, sender_id: DEMO_USER_ID, created_at: new Date().toISOString() }
+      // Like the real table: only these three come from the request (ADR-0011).
+      const { listing_id, recipient_id, body } = json()
+      const message = {
+        id: nextMessageId++, listing_id, recipient_id, body: String(body).trim(),
+        sender_id: DEMO_USER_ID, created_at: new Date().toISOString(), read_at: null,
+      }
       messages.push(message)
       return reply([message])
+    }
+    if (request.method === 'PATCH') {
+      // Marking messages read: only read_at can change.
+      const { read_at } = json()
+      const chosen = filterRows(messages, url.searchParams)
+      chosen.forEach((message) => { message.read_at = read_at })
+      return reply(chosen)
     }
     return reply(filterRows(messages, url.searchParams))
   }

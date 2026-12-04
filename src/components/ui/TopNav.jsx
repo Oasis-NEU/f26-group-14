@@ -2,6 +2,7 @@ import { Link, NavLink } from 'react-router-dom'
 import ProfileIcon from './ProfileIcon'
 import ProfileMenu from './ProfileMenu'
 import { useSession } from '../../lib/auth'
+import { useMessages } from '../../lib/messagesContext'
 
 // Logged-in top nav from screens 3-5: HuskyExchange | HotDeals | Item Browser
 // | Orders | Sell | profile icon. Links are hardcoded here on purpose — the
@@ -20,6 +21,8 @@ const NAV_LINKS = [
 export default function TopNav() {
   // Who is signed in (null for a guest), from <AuthProvider> (AUTH-04).
   const { session } = useSession()
+  // Unread chat messages, shared with the chat dock (MSG-04).
+  const { unreadCount } = useMessages()
   return (
     <nav className="topnav">
       <Link to="/" className="topnav__brand">
@@ -39,6 +42,19 @@ export default function TopNav() {
             {link.label}
           </NavLink>
         ))}
+        {session && (
+          <NavLink
+            to="/messages"
+            className={({ isActive }) => (isActive ? 'topnav__link topnav__link--active' : 'topnav__link')}
+          >
+            Messages
+            {unreadCount > 0 && (
+              <span className="chat-badge topnav__badge" aria-label={`${unreadCount} unread`}>
+                {unreadCount}
+              </span>
+            )}
+          </NavLink>
+        )}
       </div>
 
       <div className="topnav__right">

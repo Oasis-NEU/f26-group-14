@@ -9,6 +9,7 @@ import Button from '../components/ui/Button'
 import Avatar from '../components/ui/Avatar'
 import PhotoPlaceholder from '../components/ui/PhotoPlaceholder'
 import { useSession } from '../lib/auth'
+import { useMessages } from '../lib/messagesContext'
 
 
 
@@ -16,9 +17,11 @@ const GUEST_COLUMNS =
   'id, seller_id, title, description, price, category, condition, campus, meetup_location, ' +
   'payment_methods, photo_url, status, created_at, seller:profiles(id, first_name)'
 
+// Signed-in users also see the seller's last name and picture. Never seller_email: buyers
+// contact sellers through in-app messages (MSG-03), and the column is hidden from them (DATA-14).
 const MEMBER_COLUMNS = GUEST_COLUMNS.replace(
   'seller:profiles(id, first_name)',
-  'seller_email, seller:profiles(id, first_name, last_name, avatar_url)',
+  'seller:profiles(id, first_name, last_name, avatar_url)',
 )
 
 export default function Listing() {
@@ -121,10 +124,11 @@ function ListingBody({ listing, session, working, onToggleSold, onDelete, backTo
     month: 'short', day: 'numeric', year: 'numeric',
   })
 
-  const emailSubject = encodeURIComponent(`HuskyExchange: ${listing.title}`)
-  const offerBody = encodeURIComponent(
-    `Hi ${seller.first_name}! I saw your "${listing.title}" on HuskyExchange. Would you take $__ for it?`,
-  )
+  // "Message seller" and "Make an offer" open the chat dock on this conversation (MSG-03).
+  const { openChat } = useMessages()
+  const offerDraft = `Hi ${seller.first_name}! Would you take $__ for your "${listing.title}"?`
+  // Hand over what this page already loaded, so the chat shows the item and seller immediately.
+  const chatDetails = { listing, otherUser: seller }
 
   return (
     <div className="listing-page">
@@ -188,10 +192,10 @@ function ListingBody({ listing, session, working, onToggleSold, onDelete, backTo
             <p style={{ fontFamily: 'var(--mono)' }}>This item has been sold.</p>
           ) : isLoggedIn ? (
             <>
-              <Button as="a" href={`mailto:${listing.seller_email}?subject=${emailSubject}`} variant="primary">
-                Email seller
+              <Button variant="primary" onClick={() => openChat(listing.id, listing.seller_id, chatDetails)}>
+                Message seller
               </Button>
-              <Button as="a" href={`mailto:${listing.seller_email}?subject=${emailSubject}&body=${offerBody}`} variant="outline">
+              <Button variant="outline" onClick={() => openChat(listing.id, listing.seller_id, { ...chatDetails, draft: offerDraft })}>
                 Make an offer
               </Button>
             </>

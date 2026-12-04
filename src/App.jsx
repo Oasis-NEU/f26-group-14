@@ -14,6 +14,8 @@ import Profile from './pages/profile'
 import Listing from './pages/listing'
 import EditListing from './pages/editlisting'
 import Terms from './pages/terms'
+import ChatDock from './components/messages/ChatDock'
+import Messages from './pages/messages'
 import './App.css'
 
 // App shell: just routing.
@@ -32,9 +34,11 @@ function App() {
   const returnTo = location.state?.from ?? '/'
 
   return (
+    <>
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/feed" element={<Feed />} />
+      <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
       <Route path="/orders" element={<RequireAuth><Orders /></RequireAuth>} />
       <Route path="/sell" element={<RequireAuth><Sell /></RequireAuth>} />
       <Route path="/sell/listings" element={<RequireAuth><MyListings /></RequireAuth>} />
@@ -47,6 +51,9 @@ function App() {
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/terms" element={<Terms />} />
     </Routes>
+    {/* The mini chat in the bottom-right corner, on every page for signed-in users (MSG-04). */}
+    <ChatDock />
+    </>
   )
 }
 

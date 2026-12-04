@@ -84,11 +84,13 @@ Every feature has required tests listed in [docs/workflow/testing.md](docs/workf
 - [src/main.jsx](src/main.jsx): entry point
 - [src/App.jsx](src/App.jsx): every `<Route>`, and no session state. To add a page, create it in `src/pages/`, import it here, and add a `<Route>`.
 - **Session (AUTH-04):** `<AuthProvider>` ([src/lib/auth.jsx](src/lib/auth.jsx)) wraps `<App />` in `src/main.jsx`. Pages and components read `{ session, loading }` with `useSession()`. `getSession`/`onAuthStateChange` are called only in `auth.jsx`. Tests render with `src/test/renderWithSession.jsx`.
-- **Routes:** public: `/`, `/feed`, `/listing/:id`, `/signin`, `/signup`, `/reset-password`, `/terms`. Login required (wrapped in `RequireAuth`, which reads `useSession()` itself): `/sell`, `/sell/listings`, `/orders`, `/settings`, `/profile/:id`, `/listing/:id/edit`.
+- **Routes:** public: `/`, `/feed`, `/listing/:id`, `/signin`, `/signup`, `/reset-password`, `/terms`. Login required (wrapped in `RequireAuth`, which reads `useSession()` itself): `/sell`, `/sell/listings`, `/orders`, `/messages`, `/settings`, `/profile/:id`, `/listing/:id/edit`.
 - [src/components/](src/components/):
   - `ui/`: generic pieces with no app logic: `Avatar`, `ChipFilter` (Austin's design system grows here)
   - `auth/`: `RequireAuth` (redirects to `/signin` and remembers where you were), `VerifyCodeForm`, `SignOutButton`, `DemoOnboarding` (only in `npm run demo`)
   - `listings/`: `ListingForm` (shared by Sell and Edit), `ListingCard`, `PriceRangeFilter`
+  - `messages/`: `ChatDock` (the mini chat in the bottom-right of every page, mounted in `App.jsx`), `ConversationList` and `ConversationThread` (shared by the dock and `/messages`)
+- [src/lib/messagesContext.jsx](src/lib/messagesContext.jsx): `MessagesProvider` (in `main.jsx`, inside `AuthProvider`) loads your messages once, holds the one Realtime subscription, and feeds the dock, `/messages`, and the nav badge via `useMessages()`. Supabase calls for messages live in [src/lib/messages.js](src/lib/messages.js) ([ADR-0011](docs/adr/0011-in-app-messaging.md)).
 - [src/lib/supabase.js](src/lib/supabase.js): the one shared Supabase client. Import `supabase` from here; never create a second client.
 - [src/lib/listingOptions.js](src/lib/listingOptions.js): categories, conditions, payment methods, and the 14 campuses with their meetup spots. These names **must match the `check` constraints in `supabase/migrations/*.sql`** ([ADR-0010](docs/adr/0010-campuses-and-option-lists-in-code.md)), or inserts fail. Meetup spots aren't constrained.
 - [supabase/migrations/](supabase/migrations/): the SQL that's live in Supabase, one timestamped file per feature (`restrict_to_northeastern`, `listings`, `guest_browsing`, `profiles`, `campuses`, `security_fixes`). These were applied by hand or through the Supabase MCP, so **read [supabase/README.md](supabase/README.md) before the first `supabase db push`**: the remote history has to be marked as applied first (DATA-02). Never edit an applied migration; add a new one.
@@ -111,7 +113,7 @@ Ask a teammate for the values. Only the publishable (anon) key belongs in the fr
 
 ### Gotchas
 
-- **Guests (the `anon` role) only have column-level grants on `listings` and `profiles`.** Any query a logged-out user can trigger must list columns explicitly. `select('*')` fails for guests, and `seller_email` is never granted to them.
+- **Guests (the `anon` role) only have column-level grants on `listings` and `profiles`.** Any query a logged-out user can trigger must list columns explicitly. `select('*')` fails for guests, and `seller_email` is never granted to them. **Since DATA-14 the same is true for signed-in users**: `authenticated` has column grants on `listings` without `seller_email`, so every `listings` query must list its columns, and a new `listings` column must be added to both grants to be readable.
 - **Sign out on purpose only through `signOutAndGoHome()`** ([src/lib/signOut.js](src/lib/signOut.js)). It marks `signOutIntent`, so `RequireAuth` sends the user Home instead of `/signin`.
 - **Loading data in `useEffect`:** call `setState` only after an `await`, and use an `ignore` flag in the cleanup (see `src/pages/profile.jsx`). The react-hooks lint rules flag synchronous `setState` in effects.
 - **Auth emails go through custom SMTP**, moving from Gmail to Resend (`mail.huskyexchange.app`). Northeastern's Outlook silently dropped Gmail-sent codes. Until Resend is verified, new sign-ups can't receive their code.

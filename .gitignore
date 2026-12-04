@@ -37,3 +37,6 @@ supabase/.temp/
 .env
 # Playwright MCP screenshots and page snapshots
 .playwright-mcp/
+
+# Superpowers plan workspaces (local scratch)
+.superpowers/

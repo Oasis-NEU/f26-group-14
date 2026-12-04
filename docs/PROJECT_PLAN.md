@@ -227,7 +227,7 @@ Copy this block into your own log and tick it off there.
 - [ ] **DATA-13** Multiple photos per listing (`listing_images` table with a `position` order). Pairs with SELL-06
 
 **Security fixes from the audit of #6** (Zane reviews them under SEC-04; each one needs a pgTAP test, see testing.md)
-- [ ] **DATA-14** Signed-in users can read **every seller's email** straight from the API. The `authenticated` select policy on `listings` is `using (true)` with no column grants, unlike `anon`. Either give signed-in users column grants too, or serve the email only through the listing page's contact action
+- [ ] 🚧 (msg-01-messaging) **DATA-14** Signed-in users can read **every seller's email** straight from the API. The `authenticated` select policy on `listings` is `using (true)` with no column grants, unlike `anon`. Either give signed-in users column grants too, or serve the email only through the listing page's contact action
 - [ ] **DATA-15** `listings` has no column-level insert/update grants (`profiles` has them). A seller can set `created_at` to a future date and pin their listing to the top of the feed, which sorts by `created_at desc`. Grant insert/update only on the columns users should set
 - [ ] **DATA-16** `photo_url` and `avatar_url` take any URL, and every viewer's browser loads it, guests included. That allows tracking pixels or files that skip the bucket limits. Store bucket paths, or add a check that the URL is in our own storage. Cap `meetup_location` length too
 - [ ] 🚧 (data-17-photo-cleanup) **DATA-17** `listing-photos` has insert, update, and delete policies but no SELECT policy. Storage `remove()` may need SELECT, so deleting a replaced photo could fail silently and leave orphaned public files. Test it, and add an owner-only SELECT policy if needed
@@ -247,11 +247,11 @@ Copy this block into your own log and tick it off there.
 - [x] **FEED-09** (#6) Profile page `/profile/:id` (login required): picture, name, campus, member since, bio, for-sale and sold listings
 
 **Messaging** *(claimed from the Backlog, 2026-11-01)*
-- [ ] **MSG-01** ADR-0011: messaging design (a conversation per listing and buyer, Supabase Realtime vs. polling, RLS so only the two people in a conversation can read it)
-- [ ] **MSG-02** `conversations` and `messages` tables plus RLS and pgTAP tests, in the same migration
-- [ ] **MSG-03** "Message seller" and "Make an offer" on the listing page start or open a conversation. They replace the current mailto links
-- [ ] **MSG-04** Inbox page (all your conversations, latest message, unread marker) and a conversation page
-- [ ] **MSG-05** Live updates with Supabase Realtime
+- [ ] 🚧 (msg-01-messaging) **MSG-01** [ADR-0011](adr/0011-in-app-messaging.md): one `messages` table (a conversation = one listing + the other person), RLS, Realtime, a mini chat dock on every page plus `/messages`
+- [ ] 🚧 (msg-01-messaging) **MSG-02** `messages` table plus RLS, column grants, and Realtime (one table, per ADR-0011; replaces the `conversations` + `messages` idea). pgTAP tests still to add
+- [ ] 🚧 (msg-01-messaging) **MSG-03** "Message seller" and "Make an offer" on the listing page start or open a conversation. They replace the current mailto links
+- [ ] 🚧 (msg-01-messaging) **MSG-04** `/messages` page and a mini chat dock in the bottom-right of every page (conversations, unread badges, reply in place), plus a Messages link with the unread count in the nav
+- [ ] 🚧 (msg-01-messaging) **MSG-05** Live updates with Supabase Realtime
 - [ ] **MSG-06** Abuse guards: can't message your own listing, a message length cap, report a conversation (with SEC-07)
 
 ---

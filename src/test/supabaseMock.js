@@ -28,17 +28,25 @@ export function createSupabaseMock() {
   // like the real client: supabase.from('listings').select('*').eq('id', 1).
   // `await`ing the chain gives back `result`.
   const query = {}
-  for (const method of ['select', 'insert', 'update', 'delete', 'eq', 'in', 'overlaps',
-    'gte', 'lte', 'ilike', 'order', 'limit', 'range']) {
+  for (const method of ['select', 'insert', 'update', 'delete', 'eq', 'neq', 'in', 'is', 'or',
+    'overlaps', 'gte', 'lte', 'ilike', 'order', 'limit', 'range']) {
     query[method] = vi.fn(() => query)
   }
   query.single = vi.fn(() => Promise.resolve(result))
   query.maybeSingle = vi.fn(() => Promise.resolve(result))
   query.then = (resolve, reject) => Promise.resolve(result).then(resolve, reject)
 
+  // Realtime: supabase.channel('name').on(...).subscribe() chains like the real client.
+  const channel = {}
+  channel.on = vi.fn(() => channel)
+  channel.subscribe = vi.fn(() => channel)
+
   return {
     from: vi.fn(() => query),
     query,
+    channel: vi.fn(() => channel),
+    channelObject: channel,
+    removeChannel: vi.fn(() => Promise.resolve('ok')),
     setResult(newResult) {
       result = newResult
     },
