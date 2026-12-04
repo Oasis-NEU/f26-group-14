@@ -355,6 +355,9 @@
   justify-content: center;
   cursor: pointer;
   border: none;
+  /* Buttons get about 6px of side padding from the browser; without this the photo is squeezed
+     into a narrow strip with white bands, instead of filling the circle. */
+  padding: 0;
   overflow: hidden;
 }
 
