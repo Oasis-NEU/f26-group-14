@@ -173,6 +173,34 @@
   gap: 14px;
 }
 
+/* Phones: the links don't fit beside the name and the avatar (Orders, Sell, and Messages were
+   cut off), so they get their own row underneath that scrolls sideways. TopNav measures its
+   new height into --topnav-h, so the floating search bar still sits right under it.
+   (DS-03 still plans a proper mobile menu; this keeps every page reachable until then.) */
+@media (max-width: 640px) {
+  .topnav {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .topnav__links {
+    order: 3; /* after the name and the avatar */
+    flex-basis: 100%;
+    margin: 0 -12px; /* each link has 12px side padding; this lines the first label up with the name */
+    padding: 4px 0; /* room for the hover lift, which the scroll box would otherwise clip */
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .topnav__links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .topnav__link {
+    white-space: nowrap;
+  }
+}
+
 /* Minimal bar (landing page): just the LOGIN button on the right. */
 .topbar {
   display: flex;
