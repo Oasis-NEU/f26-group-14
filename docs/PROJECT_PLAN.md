@@ -197,7 +197,7 @@ Copy this block into your own log and tick it off there.
 - [x] **OPS-04** (#15) GitHub Action that runs `npm ci`, `npm run lint`, and `npm run build` on every PR. `npm test` was added once OPS-05 (#12) landed.
 - [x] **OPS-08** Protect `main` on GitHub. *Set 2026-12-02, by team choice: a PR can merge only when the `lint-and-build` check passes; no approval is required; direct pushes stay allowed (repo admins bypass the rule, and everyone is an admin); force-pushes and deleting `main` are blocked. This is looser than [branches-and-prs.md](workflow/branches-and-prs.md) (PR + 1 approval, no direct pushes). Undo or tighten it under GitHub → Settings → Branches.*
 - [x] **OPS-09** (#17) Ignore every env-style file (`*.env`, `.env.*`, keeping `.env.example`) and `.vercel`, and stop tracking the empty `supabase.env` committed in 821fcef, so a key pasted into it can't reach the public repo
-- [ ] **OPS-07** Production deploy on a custom domain (for example, `huskyexchange.app`, the domain used for email). Add the production URL to Supabase Auth's allowed redirect URLs
+- [ ] **OPS-07** 🚧 (ops-07-custom-domain) Production deploy on a custom domain: `huskyexchange.org` (bought 2026-12-05 and connected to Production in Vercel). Add the production URL to Supabase Auth's allowed redirect URLs, and to `ALLOWED_ORIGINS` in the `delete-account` function (then redeploy it). Email stays on `mail.huskyexchange.app` (ADR-0003); decide with the team whether the site should also answer on `huskyexchange.app`
 - [x] **SEC-08** *(from Austin)* (#18) The listing page shows safety tips, and the Terms and fraud-prevention page is at `/terms`: in-person payment only, meet in public campus spots, never prepay, common scams
 
 ---

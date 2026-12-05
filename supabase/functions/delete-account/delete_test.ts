@@ -153,6 +153,7 @@ const preflightFrom = (origin: string) =>
 
 for (const origin of [
   'https://huskyexchange.vercel.app', // production
+  'https://huskyexchange.org', // production, custom domain (OPS-07)
   'https://huskyexchange-c0160qeht-f26-group.vercel.app', // a PR preview deploy
   'http://localhost:5173', // npm run dev
   'http://localhost:5174',
@@ -172,6 +173,11 @@ for (const origin of [
   'https://huskyexchange-x-f26-group.vercel.app.evil.example', // look-alike preview
   'https://evil-f26-group.vercel.app', // someone else's Vercel project
   'http://huskyexchange.vercel.app', // http, not https
+  'https://huskyexchange.org.evil.example', // look-alike: the custom domain as a prefix
+  'https://evilhuskyexchange.org', // look-alike: the custom domain as a suffix
+  'https://huskyexchangexorg', // the dot must be a real dot, not "any character"
+  'http://huskyexchange.org', // http, not https
+  'https://www.huskyexchange.org', // www only redirects to huskyexchange.org, so it never calls us
 ]) {
   Deno.test(`CORS does not allow other origins: ${origin}`, async () => {
     const { deps } = makeDeps()

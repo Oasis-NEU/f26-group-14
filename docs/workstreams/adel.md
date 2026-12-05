@@ -33,6 +33,24 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Next / blocked on:** ...
 ```
 
+### 2026-12-05 — huskyexchange.org connected; delete-account allows it (OPS-07)
+
+- **Did:**
+  - Bought `huskyexchange.org` through Vercel and connected it to Production. It shows Valid Configuration and loads.
+  - Added `https://huskyexchange.org` to `ALLOWED_ORIGINS` in the `delete-account` function, so Delete account works on the new domain.
+  - Updated the function's README, ADR-0012, ADR-0003 and the plan to name `.org`.
+- **Files:** `supabase/functions/delete-account/handler.ts`, `delete_test.ts`, `README.md`; `docs/adr/0003-hosting-on-vercel.md`, `docs/adr/0012-delete-account-edge-function.md`; `docs/PROJECT_PLAN.md`
+- **Verified:**
+  - Wrote the tests first. 1 new "allows" test failed before the fix (35 passed, 1 failed); after it, `deno test supabase/functions/delete-account/` passes 36/36.
+  - The new "does not allow" tests block look-alikes: `huskyexchange.org.evil.example`, `evilhuskyexchange.org`, `huskyexchangexorg` (an unescaped dot), `http://`, and `www.`.
+  - **Not yet done:** deploying the function, Supabase URL Configuration, and an end-to-end check on `.org`.
+- **Decisions:** the site uses `.org`. `www` is not allowed in CORS because it only redirects. Email stays on `mail.huskyexchange.app` for now (ADR-0003 says the team already owns `.app`).
+- **Next / blocked on:**
+  - After merge: `supabase functions deploy delete-account`, then the curl preflight check with `Origin: https://huskyexchange.org`.
+  - Supabase → URL Configuration: set the Site URL to `https://huskyexchange.org` and add `https://huskyexchange.org/**`; keep the `vercel.app` entries.
+  - Then redirect `huskyexchange.vercel.app` to `.org` (308), and tick OPS-07.
+  - Ask the team what to do with `huskyexchange.app`: redirect it to `.org`, or leave it for email only.
+
 ### 2026-12-02 (late) — DATA-12 live; SET-02/03/04, HOME-01/02, AUTH-04 done; DS-03 and parts of #10 merged (DATA-02, DATA-12, SET-02..05, HOME-01, HOME-02, AUTH-04, DS-03)
 
 - **Did:**
