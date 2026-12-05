@@ -90,4 +90,4 @@ Our app only writes flat `<uid>/<file>` folders, so real users never get near th
 
 ## CORS (added 2026-12-02)
 
-The function used to answer CORS with `Access-Control-Allow-Origin: *`. It now echoes the origin only for our own sites (production, this project's Vercel preview deploys, and local dev), and leaves the header off for any other site. That closes the open question from the security review. **When the custom domain lands (OPS-07), add it to `ALLOWED_ORIGINS` and redeploy.**
+The function used to answer CORS with `Access-Control-Allow-Origin: *`. It now echoes the origin only for our own sites (production, this project's Vercel preview deploys, and local dev), and leaves the header off for any other site. That closes the open question from the security review. The custom domain `https://huskyexchange.org` was added for OPS-07 (2026-12-05). `www.huskyexchange.org` only redirects to it, so it isn't on the list.
