@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { signOutAndGoHome } from '../../lib/signOut'
 import { onProfileUpdate } from '../../lib/profileEvents'
+import useAsyncAction from '../../lib/useAsyncAction'
 import ProfileIcon from './ProfileIcon'
 import { useSession } from '../../lib/auth'
 
@@ -17,7 +18,6 @@ export default function ProfileMenu() {
   const { session } = useSession()
   const [open, setOpen] = useState(false)
   const [profile, setProfile] = useState(null)
-  const [signingOut, setSigningOut] = useState(false)
   const [logOutError, setLogOutError] = useState('')
   const wrapperRef = useRef(null)
   const buttonRef = useRef(null)
@@ -79,15 +79,12 @@ export default function ProfileMenu() {
   // Same as SignOutButton (AUTH-06): sign out FIRST, then go Home. signOutAndGoHome also tells
   // RequireAuth the sign-out is on purpose, so a members-only page sends us Home, not to /signin.
   // If it fails we're still signed in, so the menu stays open and shows why.
-  async function handleLogOut() {
-    setSigningOut(true)
+  // useAsyncAction ignores a second click while the first sign-out is still running.
+  const [logOut, loggingOut] = useAsyncAction(async () => {
     setLogOutError('')
     const { error } = await signOutAndGoHome(navigate)
-    if (error) {
-      setLogOutError(error.message)
-      setSigningOut(false)
-    }
-  }
+    if (error) setLogOutError(error.message)
+  })
 
   const fullName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ')
 
@@ -96,6 +93,7 @@ export default function ProfileMenu() {
       <ProfileIcon
         ref={buttonRef}
         url={profile?.avatar_url}
+        seed={userId}
         onClick={() => setOpen(!open)}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -127,10 +125,11 @@ export default function ProfileMenu() {
             type="button"
             role="menuitem"
             className="profile-menu__item profile-menu__item--logout"
-            onClick={handleLogOut}
-            disabled={signingOut}
+            onClick={logOut}
+            disabled={loggingOut}
+            aria-busy={loggingOut || undefined}
           >
-            {signingOut ? 'Logging out...' : 'Log out'}
+            {loggingOut ? 'Logging out...' : 'Log out'}
           </button>
           {logOutError && <p className="form-message" role="alert">{logOutError}</p>}
         </div>

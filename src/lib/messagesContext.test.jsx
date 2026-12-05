@@ -1,7 +1,7 @@
 // MSG-04/05: MessagesProvider loads my messages once and shares them with the chat dock, the
 // Messages page, and the nav badge (ADR-0011).
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { TestSessionProvider } from '../test/renderWithSession'
 import { MessagesProvider, useMessages } from './messagesContext'
@@ -44,10 +44,14 @@ function msg(id, from, to, minutesAgo, extra = {}) {
 const THREE = [msg(1, 'o1', ME, 30), msg(2, ME, 'o1', 20), msg(3, 'o1', ME, 10)]
 
 // Prints what useMessages() returns and keeps a handle so tests can call its functions.
+// useLayoutEffect, not useEffect: it runs in the same step that updates the page, so once a
+// waitFor sees new text on screen, probe.current already holds that render's values. (With
+// useEffect there was a short gap where the page was new but probe.current was the previous
+// render's, and a busy test run sometimes landed in it.)
 const probe = { current: null }
 function Probe() {
   const latest = useMessages()
-  useEffect(() => {
+  useLayoutEffect(() => {
     probe.current = latest
   })
   return (

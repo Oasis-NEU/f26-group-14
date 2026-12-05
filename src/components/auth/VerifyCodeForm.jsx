@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import useAsyncAction from '../../lib/useAsyncAction'
 import Button from '../ui/Button'
 
 // The "enter the code we emailed you" step. Used by sign up, sign in, and password reset.
@@ -9,15 +10,15 @@ import Button from '../ui/Button'
 //   onVerified - (optional) runs after the code is accepted
 export default function VerifyCodeForm({ email, type, onResend, onVerified }) {
   const [code, setCode] = useState('')
-  const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
-  async function handleSubmit(event) {
-    event.preventDefault()
+  // Verify and Send-a-new-code share one runner, so while either request is in
+  // flight both buttons are locked and only the one clicked shows the spinner.
+  const [runAction, busy] = useAsyncAction((work) => work())
+  const [which, setWhich] = useState('')
 
-    setLoading(true)
+  async function verify() {
     const { error } = await supabase.auth.verifyOtp({ email, token: code.trim(), type })
-    setLoading(false)
 
     if (error) {
       setMessage(error.message)
@@ -26,11 +27,20 @@ export default function VerifyCodeForm({ email, type, onResend, onVerified }) {
     }
   }
 
-  async function handleResend() {
-    setLoading(true)
+  async function resend() {
     const { error } = await onResend()
-    setLoading(false)
     setMessage(error ? error.message : 'New code sent. Check your inbox (and Junk).')
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    setWhich('verify')
+    runAction(verify)
+  }
+
+  function handleResend() {
+    setWhich('resend')
+    runAction(resend)
   }
 
   return (
@@ -52,10 +62,10 @@ export default function VerifyCodeForm({ email, type, onResend, onVerified }) {
       </label>
 
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        <Button type="submit" variant="primary" disabled={loading}>
-          {loading ? 'Checking...' : 'Verify'}
+        <Button type="submit" variant="primary" pending={busy && which === 'verify'} disabled={busy} pendingLabel="Checking...">
+          Verify
         </Button>
-        <Button variant="outline" onClick={handleResend} disabled={loading}>
+        <Button variant="outline" onClick={handleResend} pending={busy && which === 'resend'} disabled={busy} pendingLabel="Sending...">
           Send a new code
         </Button>
       </div>

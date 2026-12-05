@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import ListingForm from '../components/listings/ListingForm'
 import PageShell from '../components/ui/PageShell'
+import Loader from '../components/ui/Loader'
 import TopNav from '../components/ui/TopNav'
 import { useSession } from '../lib/auth'
 
@@ -41,7 +42,7 @@ export default function EditListing() {
       <TopNav />
 
       {loading ? (
-        <p className="state">Loading...</p>
+        <Loader label="Loading listing" />
       ) : error ? (
         <p className="state">Something went wrong: {error}</p>
       ) : !listing ? (

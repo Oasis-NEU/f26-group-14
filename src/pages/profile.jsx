@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import PageShell from '../components/ui/PageShell'
+import Loader from '../components/ui/Loader'
 import TopNav from '../components/ui/TopNav'
 import Avatar from '../components/ui/Avatar'
 import ItemCard from '../components/ui/ItemCard'
@@ -65,7 +66,7 @@ export default function Profile() {
       <TopNav />
 
       {loading ? (
-        <p className="state">Loading...</p>
+        <Loader label="Loading profile" />
       ) : error ? (
         <p className="state">Something went wrong: {error}</p>
       ) : !profile ? (
@@ -73,7 +74,7 @@ export default function Profile() {
       ) : (
         <>
           <div className="profile-header">
-            <Avatar url={profile.avatar_url} name={profile.first_name} />
+            <Avatar url={profile.avatar_url} name={profile.first_name} seed={profile.id} />
             <div>
               <h1 className="page-title" style={{ marginBottom: 6 }}>{fullName}</h1>
               {profile.campus && <p className="hero-eyebrow" style={{ margin: 0 }}>{profile.campus} campus</p>}

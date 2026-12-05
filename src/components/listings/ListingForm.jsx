@@ -1,6 +1,7 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import useAsyncAction from '../../lib/useAsyncAction'
 import { CATEGORIES, CONDITIONS, PAYMENT_METHODS, CAMPUS_NAMES, getMeetupSpots } from '../../lib/listingOptions'
 import { shrinkImage } from '../../lib/shrinkImage'
 // removeListingPhoto (from main, DATA-17) deletes the old photo and reports if it didn't really go.
@@ -8,6 +9,7 @@ import { LISTING_PHOTOS_BUCKET, removeListingPhoto } from '../../lib/listingPhot
 import { formatPrice } from '../../lib/formatPrice'
 import Button from '../ui/Button'
 import ItemCard from '../ui/ItemCard'
+import Select from '../ui/Select'
 import { useSession } from '../../lib/auth'
 
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024 // 5 MB, same limit as the storage bucket
@@ -33,10 +35,11 @@ export default function ListingForm({ existingListing }) {
   const [existingPhotoUrl, setExistingPhotoUrl] = useState(existingListing?.photo_url ?? '') // already uploaded
   const [newPhoto, setNewPhoto] = useState(null) // picked but not uploaded yet
   const [previewUrl, setPreviewUrl] = useState('')
-  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
   const userId = session.user.id
+  const photoInputRef = useRef(null)
+  const [draggingPhoto, setDraggingPhoto] = useState(false) // a file is being dragged over the upload box
 
   // For new listings, start the Campus dropdown on the campus saved in the user's profile.
   useEffect(() => {
@@ -70,19 +73,75 @@ export default function ListingForm({ existingListing }) {
     }
   }
 
-  // Runs when a photo is taken or picked. Shrinks it, keeps it, and makes a temporary preview link for it.
-  async function handlePhotoChange(event) {
-    const input = event.target
-    const file = input.files[0]
-    if (!file) return // they closed the camera/picker without choosing anything
-
+  // Takes a photo from any source (the picker, the camera, or a drop): shrinks it, keeps it,
+  // and makes a temporary preview link for it.
+  async function acceptPhoto(file) {
     const smallFile = await shrinkImage(file)
 
     if (previewUrl) URL.revokeObjectURL(previewUrl) // free the old preview
     setNewPhoto(smallFile)
     setPreviewUrl(URL.createObjectURL(smallFile))
+    setError('')
+  }
+
+  // Runs when a photo is taken or picked with the button.
+  async function handlePhotoChange(event) {
+    const input = event.target
+    const file = input.files[0]
+    if (!file) return // they closed the camera/picker without choosing anything
+
+    await acceptPhoto(file)
     input.value = '' // so picking the same photo again still triggers onChange
   }
+
+  // Drag and drop onto the upload box. Only reacts to dragged files (not dragged text
+  // or links), and uses the first image if several are dropped.
+  function isFileDrag(event) {
+    return Array.from(event.dataTransfer?.types ?? []).includes('Files')
+  }
+
+  function handlePhotoDragOver(event) {
+    if (!isFileDrag(event)) return
+    event.preventDefault() // this is what tells the browser the box accepts a drop
+    event.dataTransfer.dropEffect = 'copy'
+    setDraggingPhoto(true)
+  }
+
+  function handlePhotoDragLeave(event) {
+    if (event.currentTarget.contains(event.relatedTarget)) return // moved onto something inside the box
+    setDraggingPhoto(false)
+  }
+
+  async function handlePhotoDrop(event) {
+    if (!isFileDrag(event)) return
+    event.preventDefault()
+    setDraggingPhoto(false)
+
+    const file = Array.from(event.dataTransfer.files).find((f) => f.type.startsWith('image/'))
+    if (!file) {
+      setError('Please drop an image (JPEG, PNG, or WebP).')
+      return
+    }
+    await acceptPhoto(file)
+  }
+
+  // A file dropped just outside the box would make the browser leave the page and open the
+  // picture. Stop that while this form is open, and show "not allowed" outside the box.
+  useEffect(() => {
+    function guard(event) {
+      if (!Array.from(event.dataTransfer?.types ?? []).includes('Files')) return
+      event.preventDefault()
+      if (event.type === 'dragover' && !event.target.closest?.('.sell-photo__drop')) {
+        event.dataTransfer.dropEffect = 'none'
+      }
+    }
+    window.addEventListener('dragover', guard)
+    window.addEventListener('drop', guard)
+    return () => {
+      window.removeEventListener('dragover', guard)
+      window.removeEventListener('drop', guard)
+    }
+  }, [])
 
   // Removes both a newly picked photo and (when editing) the photo already on the listing.
   function handleRemovePhoto() {
@@ -106,16 +165,13 @@ export default function ListingForm({ existingListing }) {
     return ''
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault()
-
+  const [saveListing, saving] = useAsyncAction(async () => {
     const problem = validate()
     if (problem) {
       setError(problem)
       return
     }
 
-    setSaving(true)
     setError('')
 
     // Step 1: upload the new photo (if one was picked) into this user's folder in the bucket.
@@ -131,7 +187,6 @@ export default function ListingForm({ existingListing }) {
 
       if (uploadError) {
         setError(uploadError.message)
-        setSaving(false)
         return
       }
 
@@ -162,7 +217,6 @@ export default function ListingForm({ existingListing }) {
         await supabase.storage.from(LISTING_PHOTOS_BUCKET).remove([newPhotoPath])
       }
       setError(saveError.message)
-      setSaving(false)
       return
     }
 
@@ -174,159 +228,171 @@ export default function ListingForm({ existingListing }) {
     }
 
     navigate(`/listing/${data.id}`)
+  })
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    saveListing()
   }
 
   const shownPhoto = previewUrl || existingPhotoUrl
 
-  const submitLabel = isEditing ? (saving ? 'Saving...' : 'Save changes') : (saving ? 'Posting...' : 'Post listing')
+  const submitLabel = isEditing ? 'Save changes' : 'Post listing'
+  const savingLabel = isEditing ? 'Saving...' : 'Posting...'
 
   return (
-    <div className="sell-layout">
-      <form className="glass glass--panel form-stack sell-form" onSubmit={handleSubmit} noValidate>
-        <section className="sell-section">
-          <h2 className="sell-section__title">The item</h2>
+    <form className="glass glass--panel form-stack sell-form" onSubmit={handleSubmit} noValidate>
+      <section className="sell-section">
+        <h2 className="sell-section__title">The item</h2>
 
-          <label>
-            Title
+        <label>
+          Title
+          <input
+            type="text"
+            maxLength={100}
+            placeholder="Calculus textbook, mini fridge..."
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </label>
+
+        <label>
+          Description
+          <textarea
+            maxLength={2000}
+            placeholder="Size, edition, any wear and tear"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </label>
+
+        <label className="sell-price">
+          Price
+          <span className="sell-price__field">
+            <span aria-hidden="true">$</span>
             <input
-              type="text"
-              maxLength={100}
-              placeholder="Calculus textbook, mini fridge..."
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              type="number"
+              min="0"
+              step="0.01"
+              inputMode="decimal"
+              placeholder="0 for free"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
             />
-          </label>
+          </span>
+        </label>
 
-          <label>
-            Description
-            <textarea
-              maxLength={2000}
-              placeholder="Size, edition, any wear and tear"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </label>
+        <ChipChoice legend="Category" options={CATEGORIES} value={category} onChange={setCategory} />
+        <ChipChoice legend="Condition" options={CONDITIONS} value={condition} onChange={setCondition} />
+      </section>
 
-          <label className="sell-price">
-            Price
-            <span className="sell-price__field">
-              <span aria-hidden="true">$</span>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                inputMode="decimal"
-                placeholder="0 for free"
-                value={price}
-                onChange={(e) => setPrice(e.target.value)}
-              />
-            </span>
-          </label>
+      <section className="sell-section">
+        <h2 className="sell-section__title">Meetup</h2>
+        <div className="sell-row">
+          <Select
+            label="Campus"
+            value={campus}
+            onChange={handleCampusChange}
+            options={CAMPUS_NAMES}
+            placeholder="Choose your campus"
+          />
 
-          <ChipChoice legend="Category" options={CATEGORIES} value={category} onChange={setCategory} />
-          <ChipChoice legend="Condition" options={CONDITIONS} value={condition} onChange={setCondition} />
-        </section>
-
-        <section className="sell-section">
-          <h2 className="sell-section__title">Meetup</h2>
-          <div className="sell-row">
-            <label>
-              Campus
-              <select value={campus} onChange={(e) => handleCampusChange(e.target.value)}>
-                <option value="">Choose your campus</option>
-                {CAMPUS_NAMES.map((name) => (
-                  <option key={name} value={name}>{name}</option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Meetup spot
-              <select
-                value={meetupLocation}
-                onChange={(e) => setMeetupLocation(e.target.value)}
-                disabled={campus === ''}
-              >
-                <option value="">{campus === '' ? 'Pick a campus first' : 'Choose a spot on campus'}</option>
-                {getMeetupSpots(campus).map((place) => (
-                  <option key={place} value={place}>{place}</option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <fieldset className="chip-filter">
-            <legend>Payment you accept</legend>
-            {PAYMENT_METHODS.map((method) => (
-              <label key={method} className={paymentMethods.includes(method) ? 'chip chip-selected' : 'chip'}>
-                <input
-                  type="checkbox"
-                  checked={paymentMethods.includes(method)}
-                  onChange={() => togglePaymentMethod(method)}
-                />
-                {method}
-              </label>
-            ))}
-          </fieldset>
-          <p className="form-help">Payment happens in person when you meet. HuskyExchange never handles money.</p>
-        </section>
-
-        <section className="sell-section">
-          <h2 className="sell-section__title">Photo <span className="sell-section__hint">optional</span></h2>
-
-          <div className="sell-photo">
-            <label className="sell-photo__drop">
-              {shownPhoto ? (
-                <img src={shownPhoto} alt="Your listing photo" />
-              ) : (
-                <span className="sell-photo__empty">
-                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                    <rect x="3" y="5" width="18" height="14" rx="2" />
-                    <circle cx="9" cy="10" r="1.6" />
-                    <path d="M21 16l-5-5-8 8" />
-                  </svg>
-                  Choose a photo
-                  <small>JPEG, PNG, or WebP · up to 5 MB</small>
-                </span>
-              )}
-              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} />
-            </label>
-
-            <div className="sell-photo__actions">
-              {/* On phones, capture="environment" opens the back camera directly.
-                  On laptops it's ignored and just opens the file picker. */}
-              <label className="btn btn--outline btn--sm sell-photo__camera">
-                {shownPhoto ? 'Retake photo' : 'Take photo'}
-                <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={handlePhotoChange} />
-              </label>
-              {shownPhoto && (
-                <Button variant="ghost" size="sm" onClick={handleRemovePhoto}>
-                  Remove photo
-                </Button>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {error && <p className="form-message" role="alert">{error}</p>}
-
-        <div className="sell-submit">
-          <Button type="submit" size="lg" disabled={saving}>
-            {submitLabel}
-          </Button>
+          <Select
+            label="Meetup spot"
+            value={meetupLocation}
+            onChange={setMeetupLocation}
+            options={getMeetupSpots(campus)}
+            placeholder={campus === '' ? 'Pick a campus first' : 'Choose a spot on campus'}
+            disabled={campus === ''}
+          />
         </div>
-      </form>
 
-      <aside className="sell-preview" aria-label="Preview">
-        <p className="sell-preview__caption">How it shows in the feed</p>
-        <ItemCard
-          title={title.trim() || 'Your item'}
-          price={price === '' ? '' : formatPrice(price)}
-          description={campus ? [campus, meetupLocation].filter(Boolean).join(' · ') : 'Pick a campus and meetup spot'}
-          photoUrl={shownPhoto}
-        />
-      </aside>
-    </div>
+        <fieldset className="chip-filter">
+          <legend>Payment you accept</legend>
+          {PAYMENT_METHODS.map((method) => (
+            <label key={method} className={paymentMethods.includes(method) ? 'chip chip-selected' : 'chip'}>
+              <input
+                type="checkbox"
+                checked={paymentMethods.includes(method)}
+                onChange={() => togglePaymentMethod(method)}
+              />
+              {method}
+            </label>
+          ))}
+        </fieldset>
+        <p className="form-help">Payment happens in person when you meet. HuskyExchange never handles money.</p>
+      </section>
+
+      <section className="sell-section">
+        <h2 className="sell-section__title">Photo <span className="sell-section__hint">optional</span></h2>
+
+        <div className="sell-photo">
+          {/* One file input for everything. Without `capture`, a phone's OS asks whether to
+              take a photo or choose one from the library; a laptop just opens the file picker. */}
+          <label
+            className={[
+              'sell-photo__drop',
+              shownPhoto && 'sell-photo__drop--filled',
+              draggingPhoto && 'sell-photo__drop--dragging',
+            ].filter(Boolean).join(' ')}
+            onDragOver={handlePhotoDragOver}
+            onDragLeave={handlePhotoDragLeave}
+            onDrop={handlePhotoDrop}
+          >
+            {shownPhoto ? (
+              <img src={shownPhoto} alt="Your listing photo" />
+            ) : (
+              <span className="sell-photo__empty">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <circle cx="9" cy="10" r="1.6" />
+                  <path d="M21 16l-5-5-8 8" />
+                </svg>
+                Upload photo
+                <small>Drag one here, or take a photo or choose one · up to 5 MB</small>
+              </span>
+            )}
+            {/* aria-label: once a photo is showing, the box holds only the image, so the input needs its own name. */}
+            <input ref={photoInputRef} type="file" accept="image/*" aria-label="Listing photo" onChange={handlePhotoChange} />
+            {draggingPhoto && (
+              <span className="sell-photo__overlay">{shownPhoto ? 'Drop to replace photo' : 'Drop to upload photo'}</span>
+            )}
+          </label>
+
+          {shownPhoto && (
+            <div className="sell-photo__actions">
+              <Button variant="outline" size="sm" onClick={() => photoInputRef.current?.click()}>
+                Change photo
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handleRemovePhoto}>
+                Remove photo
+              </Button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="sell-section">
+        <h2 className="sell-section__title">How it shows in the feed</h2>
+        <p className="form-help">This is the card buyers will see. It updates as you type.</p>
+        <div className="sell-preview">
+          <ItemCard
+            title={title.trim() || 'Your item'}
+            price={price === '' ? '' : formatPrice(price)}
+            description={campus ? [campus, meetupLocation].filter(Boolean).join(' · ') : 'Pick a campus and meetup spot'}
+            photoUrl={shownPhoto}
+          />
+        </div>
+      </section>
+
+      {error && <p className="form-message" role="alert">{error}</p>}
+
+      <div className="sell-submit">
+        <Button type="submit" size="lg" pending={saving} pendingLabel={savingLabel}>
+          {submitLabel}
+        </Button>
+      </div>
+    </form>
   )
 }
 

@@ -10,6 +10,7 @@ import { renderWithSession } from '../test/renderWithSession'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import Settings from './settings'
+import { pickOption } from '../test/pickOption'
 import { onProfileUpdate } from '../lib/profileEvents'
 
 const mock = vi.hoisted(() => ({ supabase: null }))
@@ -108,7 +109,7 @@ describe('Settings: profile (SET-01)', () => {
     await user.clear(firstName)
     await user.type(firstName, '  Paws  ')
     await user.clear(screen.getByLabelText('Last name (optional)'))
-    await user.selectOptions(screen.getByLabelText(/^Campus/), 'Not set')
+    await pickOption(user, /^Campus/, 'Not set')
     const bio = screen.getByLabelText(/^Bio/)
     await user.clear(bio)
     await user.type(bio, ' Selling a lamp ')
