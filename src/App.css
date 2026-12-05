@@ -1888,7 +1888,7 @@
   width: 100%;
   padding: 12px 14px;
   border: 0;
-  border-bottom: 1px solid rgba(180, 210, 255, 0.18);
+  border-bottom: 1px solid rgba(255, 200, 210, 0.18);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -1898,13 +1898,13 @@
 
 .chat-row:hover,
 .chat-row--active {
-  background: rgba(90, 140, 220, 0.22);
+  background: rgba(255, 140, 160, 0.16);
 }
 
 .chat-row:focus-visible,
 .chat-icon-button:focus-visible,
 .chat-dock__toggle:focus-visible {
-  outline: 2px solid var(--bg-sky);
+  outline: 2px solid var(--bg-rose);
   outline-offset: -2px;
 }
 
@@ -1925,7 +1925,7 @@
 
 .chat-row__item {
   font-size: 0.8rem;
-  color: var(--bg-sky);
+  color: var(--bg-rose);
 }
 
 .chat-row__preview {
@@ -1966,7 +1966,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  border-bottom: 1px solid rgba(180, 210, 255, 0.18);
+  border-bottom: 1px solid rgba(255, 200, 210, 0.18);
 }
 
 .chat-thread__who {
@@ -1978,7 +1978,7 @@
 .chat-thread__who a,
 .chat-thread__who span {
   font-size: 0.85rem;
-  color: var(--bg-sky);
+  color: var(--bg-rose);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2009,7 +2009,7 @@
   padding: 8px 12px;
   border-radius: 16px 16px 16px 4px;
   background: var(--glass-bg);
-  border: 1px solid rgba(180, 210, 255, 0.35);
+  border: 1px solid rgba(255, 200, 210, 0.35);
 }
 
 .chat-bubble--mine {
@@ -2035,13 +2035,19 @@
 
 .chat-compose {
   padding: 10px 14px 14px;
-  border-top: 1px solid rgba(180, 210, 255, 0.18);
+  border-top: 1px solid rgba(255, 200, 210, 0.18);
 }
 
 .chat-compose textarea {
   width: 100%;
   resize: none;
   box-sizing: border-box;
+}
+
+/* Same red focus ring as the form boxes (.form-stack), instead of the browser's blue one. */
+.chat-compose textarea:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
 }
 
 .chat-compose__footer {
@@ -2081,7 +2087,7 @@
   padding: 12px 18px;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-pill);
-  background: rgba(10, 16, 48, 0.85);
+  background: rgba(26, 6, 12, 0.85);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   color: var(--text);
@@ -2103,7 +2109,7 @@
   overflow: hidden;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
-  background: rgba(10, 16, 48, 0.92);
+  background: rgba(26, 6, 12, 0.92);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   box-shadow: var(--glass-shadow);
@@ -2116,12 +2122,12 @@
   justify-content: space-between;
   align-items: center;
   padding: 12px 14px;
-  border-bottom: 1px solid rgba(180, 210, 255, 0.18);
+  border-bottom: 1px solid rgba(255, 200, 210, 0.18);
 }
 
 .chat-dock__header a {
   font-size: 0.85rem;
-  color: var(--bg-sky);
+  color: var(--bg-rose);
 }
 
 @keyframes chat-dock-open {
@@ -2164,7 +2170,7 @@
 }
 
 .messages-page__list {
-  border-right: 1px solid rgba(180, 210, 255, 0.18);
+  border-right: 1px solid rgba(255, 200, 210, 0.18);
   overflow-y: auto;
 }
 
