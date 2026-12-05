@@ -8,7 +8,7 @@
 //
 // Patterns copied from src/components/auth/SignOutFlow.test.jsx and the shared Supabase mock.
 import { useEffect } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
@@ -97,5 +97,40 @@ describe('App session wiring (AUTH-04)', () => {
     expect(await screen.findByRole('link', { name: 'Get started' })).toBeInTheDocument()
     expect(mock.supabase.auth.signOut).toHaveBeenCalledTimes(1)
     expect(signInShown).not.toHaveBeenCalled()
+  })
+})
+
+// DS-03: page changes cross-fade with the View Transitions API (src/lib/useRouteTransition.js),
+// which keeps showing the old page for one beat after the address changes. jsdom has no View
+// Transitions, so these pretend the browser does (like Chrome, Edge, and Safari).
+describe('App with page transitions on', () => {
+  beforeEach(() => {
+    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
+    // Like a real browser: the page swap runs a moment later, not inside the call.
+    document.startViewTransition = vi.fn((update) => {
+      const done = Promise.resolve().then(update)
+      return { ready: done, finished: done }
+    })
+  })
+  afterEach(() => {
+    delete window.matchMedia
+    delete document.startViewTransition
+  })
+
+  it('after signing in, goes back to the members-only page the user wanted (not Home)', async () => {
+    mock.supabase.auth.getSession.mockResolvedValue({ data: { session: null }, error: null })
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/signin', state: { from: '/orders' } }]}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('heading', { name: 'Sign in page, return to /orders' })).toBeInTheDocument()
+
+    act(() => emitAuthEvent('SIGNED_IN', fakeSession))
+
+    expect(await screen.findByRole('heading', { name: 'My Orders' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Get started' })).not.toBeInTheDocument()
   })
 })

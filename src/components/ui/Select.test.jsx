@@ -101,6 +101,20 @@ describe('Select', () => {
     expect(box()).toHaveTextContent('All campuses')
   })
 
+  it('does not report a change when the option that is already chosen is picked again', async () => {
+    // Like a native <select>. The Sell form clears the meetup spot on every campus change,
+    // so re-picking the same campus must not count as one.
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<Harness onChange={onChange} initial="Boston" />)
+
+    await user.click(box())
+    await user.click(screen.getByRole('option', { name: 'Boston' }))
+
+    expect(onChange).not.toHaveBeenCalled()
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
   it('does not open while disabled', async () => {
     const user = userEvent.setup()
     render(<Harness disabled />)

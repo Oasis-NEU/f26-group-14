@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import { useSession } from './lib/auth'
 import useRouteTransition from './lib/useRouteTransition'
 import startGlassRipple from './lib/glassRipple'
@@ -42,9 +42,11 @@ function App() {
   const { session, loading } = useSession()
   const [bootMinElapsed, setBootMinElapsed] = useState(false)
   const [bootTimedOut, setBootTimedOut] = useState(false)
-  const location = useLocation()
   const routeLocation = useRouteTransition() // the page <Routes> shows; lags one beat so pages cross-fade
-  const returnTo = location.state?.from ?? '/'
+  // Where to send a user who signs in on /signin or /signup. Read from the page <Routes> is
+  // showing, not the real address: while the cross-fade keeps /signin up for one more beat, the
+  // real address is already the new page and has no `from`, which would redirect again to Home.
+  const returnTo = routeLocation.state?.from ?? '/'
 
   // Cover the app until we know who is signed in, so a signed-in user never
   // sees the guest page flash first. Stays up at least BOOT_MIN_MS, and gives

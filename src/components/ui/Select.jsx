@@ -77,7 +77,9 @@ export default function Select({
 
   function choose(index) {
     const item = items[index]
-    if (item) onChange(item.value)
+    // Like a native <select>: re-picking the current option is not a change. (The Sell form
+    // clears the meetup spot on every campus change.)
+    if (item && item.value !== value) onChange(item.value)
     closeList(true)
   }
 
