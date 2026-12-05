@@ -37,6 +37,15 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Next / blocked on:** ...
 ```
 
+### 2026-12-04 — Merged Austin's Red Glass design into main (DS-03, MOTION, MSG-04)
+
+- **Did:** Austin's red design (pushed 2026-12-04 to `ds-03-profile-menu-sell-restyle`) was 63 commits behind `main` and would have removed messaging and brought back seller emails. His first commit was already in `main` (#41), so I cherry-picked only his two new ones onto `ds-03-red-glass-motion`. Austin stays the author. I resolved 10 conflicts in favor of everything `main` gained since he branched: `useSession()`, messaging, Terms, the DATA-17 photo cleanup, SET-02..05, and `signOutAndGoHome()`. Messaging was still blue, so I recolored it. On phones the nav cut off Orders, Sell, Messages and the avatar, so the links now get their own row that scrolls sideways.
+- **Files:** Austin's commit (theme, `motion.css`, `Select`, `LoadingScreen`, huskies, `useAsyncAction`, ...); `src/App.css` (messaging colors, phone nav); tests: `src/test/pickOption.js` (new), `Select.test.jsx` and `useAsyncAction.test.jsx` (new), plus updates to the signup, settings, ListingForm and RequireAuth tests; `messagesContext.test.jsx` (flaky-test fix); ADR-0013
+- **Verified:** lint, build, 264/264 tests run the way CI runs them (no `.env`), 12 full runs in a row with no failures. I broke the double-click guard and Select's pick on purpose, and the new tests failed (5 of 9), then I restored the code. Demo mode in Brave at 1280px and 390px: loading doors, guest and member Home, Feed with filters, listing page, Message seller with a sent message, `/messages`, Sell with the campus Select open, Settings, My listings, the profile menu. No console errors except demo mode's missing Realtime socket, and no sideways scroll on a phone.
+- **Decisions:** [ADR-0013](../adr/0013-red-glass-theme-and-loading-screen.md) (Proposed), the Red Glass palette and boot loading screen.
+- **Found and fixed:** a flaky test, not caused by Austin's work. `messagesContext.test.jsx` failed about 1 run in 8, because its probe updated in a `useEffect` that lags the page. It now uses `useLayoutEffect`.
+- **Next / blocked on:** PR for this branch (waiting on Sanket's OK). Austin should check it matches his branch. Then the two-account Realtime test and DATA-06 seed data.
+
 ### 2026-12-04 — Greeting uses the profile name; nav picture fills its circle (HOME-02)
 
 - **Did:** The Home "Hello" pill read the first name from the sign-in metadata, which only sign-up writes. Settings saves names to `profiles`, so dashboard-made accounts (1 of the 4 live) saw the start of their email, and renamed users would see their old name. Home now gets `first_name` from the profile it already loads, and uses the email only as a last resort after the profile loads. Separately, the top-right profile picture sat inside a `<button>` with the browser's default 6px side padding, so the photo was squeezed to 24×34 inside the 36px circle. Added `padding: 0`.

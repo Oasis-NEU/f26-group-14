@@ -29,3 +29,4 @@ Write an ADR when you pick between real options: a library, a schema shape, wher
 | [0010](0010-campuses-and-option-lists-in-code.md) | Campuses, meetup spots, and option lists live in code | Proposed | Sanket |
 | [0011](0011-in-app-messaging.md) | In-app messaging: one `messages` table with RLS and Realtime | Proposed | Sanket |
 | [0012](0012-delete-account-edge-function.md) | Delete accounts with an Edge Function (hard delete, rows cascade) | Proposed | Adel |
+| [0013](0013-red-glass-theme-and-loading-screen.md) | Use the "Red Glass" palette and a boot loading screen | Proposed | Austin |

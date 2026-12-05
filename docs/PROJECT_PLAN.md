@@ -133,7 +133,7 @@ Copy this block into your own log and tick it off there.
 **Design system** *(DS-\* from Adel)*
 - [ ] **DS-01** Finalize ADR-0008 (styling approach) and get a 👍 from the team
 - [ ] **DS-02** Design tokens in `src/styles/tokens.css`: colors (light and dark), type scale, spacing, radius, shadows, **motion** (durations and easings). Remove the leftover Vite starter styles (`.counter`, `.hero`, …) from `index.css` and `App.css`. Keep the page classes until their pages are restyled (listed in ADR-0008)
-- [ ] 🚧 (ds-03-profile-menu-sell-restyle-merge) **DS-03** App shell: responsive nav with a mobile menu, a HuskyExchange wordmark, page container, footer. This replaces the `|`-separated links in [App.jsx](../src/App.jsx). The nav differs for guests (Sign in, Create account) and members (My profile, Settings, Sign out)
+- [ ] 🚧 (ds-03-red-glass-motion) **DS-03** App shell: responsive nav with a mobile menu, a HuskyExchange wordmark, page container, footer. This replaces the `|`-separated links in [App.jsx](../src/App.jsx). The nav differs for guests (Sign in, Create account) and members (My profile, Settings, Sign out)
 - [ ] **DS-04** Core components in `src/components/ui/`: Button, Input/Textarea/Select, Card, Badge, Avatar (move `src/components/ui/Avatar.jsx` here), Modal, Drawer, Toast, EmptyState, Spinner/Skeleton
 - [ ] **DS-05** Restyle the existing [`ListingCard`](../src/components/listings/ListingCard.jsx): photo, price, title, campus · meetup spot, seller first name, Sold badge. Price-vs-retail and "moving out soon" badges wait on DATA-12. Agree on its props with Sanket
 - [ ] **DS-06** `/styleguide` page: every component, every state, every motion token

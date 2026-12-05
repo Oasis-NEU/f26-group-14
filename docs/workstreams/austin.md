@@ -27,6 +27,23 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Next / blocked on:** ...
 ```
 
+### 2026-12-04 — Sanket merged the Red Glass design into main's code (DS-03 / MOTION partial)
+- **Did:** Sanket cherry-picked Austin's two new commits ("Animated UI", "UI Animated") onto `ds-03-red-glass-motion`, a fresh branch from `main`. Austin's branch is untouched, and Austin stays the author. "UI nearly complete" was already in `main` through Adel's #41. Where Austin's code and `main` disagreed, `main`'s features stay and Austin's design sits on top:
+  - App, RequireAuth, TopNav, ProfileMenu: `useSession()`, not a second `getSession()`.
+  - The Messages link, its unread badge, and the chat dock.
+  - `signOutAndGoHome()`, now inside `useAsyncAction`.
+  - Settings' SET-02..05 fields, now with `Select`.
+  - `ListingForm`'s photo cleanup.
+- **Also changed:**
+  - Messaging recolored from blue to the red palette.
+  - On phones under 640px the nav links get their own row that scrolls sideways (Orders, Sell, Messages and the avatar were cut off).
+  - The listing photo input got `aria-label="Listing photo"`.
+  - TopNav skips `ResizeObserver`, and glassRipple skips `matchMedia`, when the browser lacks them.
+- **Files:** see Sanket's log for 2026-12-04; ADR-0013 records the palette and loading-screen decision you asked for.
+- **Verified:** lint, build, 264/264 tests (new: `Select.test.jsx`, `useAsyncAction.test.jsx`), and demo-mode screenshots at 1280px and 390px, including signed-in pages: My listings, listing page, Settings, Sell.
+- **Decisions:** [ADR-0013](../adr/0013-red-glass-theme-and-loading-screen.md) (Proposed)
+- **Next / blocked on:** Austin to compare the merged result with his branch and flag anything that looks different. A proper mobile menu (DS-03) is still open.
+
 ### 2026-12-02 — Adel finished and merged DS-03 into main's code (DS-03 partial)
 - **Did:** Adel took over Austin's unmerged branch and merged `main` into a copy of it (`ds-03-profile-menu-sell-restyle-merge`; Austin's branch is untouched). `ListingForm` keeps Austin's restyle **and** main's DATA-17 fix (`removeListingPhoto`, with a logged error if the old photo isn't deleted). The account menu's "Log out" now signs out **before** leaving the page, through a shared `signOutAndGoHome()` that `SignOutButton` also uses, and shows the error inline if signing out fails. The new Terms page passes `session` to `TopNav`.
 - **Files:** `src/components/listings/ListingForm.jsx`, `src/components/ui/ProfileMenu.jsx`, `src/components/auth/SignOutButton.jsx`, `src/lib/signOut.js` (new), `src/pages/terms.jsx`; tests: `ProfileMenu.test.jsx`, `mylistings.test.jsx`, `ListingForm.test.jsx` (new), plus a supabase mock in `terms.test.jsx` and a ProfileMenu stand-in in `settings.test.jsx`
