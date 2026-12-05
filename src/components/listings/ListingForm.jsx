@@ -352,7 +352,8 @@ export default function ListingForm({ existingListing }) {
                 <small>Drag one here, or take a photo or choose one · up to 5 MB</small>
               </span>
             )}
-            <input ref={photoInputRef} type="file" accept="image/*" onChange={handlePhotoChange} />
+            {/* aria-label: once a photo is showing, the box holds only the image, so the input needs its own name. */}
+            <input ref={photoInputRef} type="file" accept="image/*" aria-label="Listing photo" onChange={handlePhotoChange} />
             {draggingPhoto && (
               <span className="sell-photo__overlay">{shownPhoto ? 'Drop to replace photo' : 'Drop to upload photo'}</span>
             )}

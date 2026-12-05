@@ -4,6 +4,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import SignUp from './signup'
+import { pickOption } from '../test/pickOption'
 
 const mock = vi.hoisted(() => ({ supabase: null }))
 vi.mock('../lib/supabase', async () => {
@@ -37,7 +38,7 @@ async function fillAndSubmit(overrides = {}) {
   )
   if (v.firstName) await user.type(screen.getByLabelText(/^first name/i), v.firstName)
   if (v.lastName) await user.type(screen.getByLabelText(/^last name/i), v.lastName)
-  if (v.campus) await user.selectOptions(screen.getByLabelText(/^campus/i), v.campus)
+  if (v.campus) await pickOption(user, /^campus/i, v.campus)
   if (v.email) await user.type(screen.getByLabelText(/^northeastern email/i), v.email)
   if (v.password) await user.type(screen.getByLabelText(/^password/i), v.password)
   if (v.confirm) await user.type(screen.getByLabelText(/^confirm password/i), v.confirm)

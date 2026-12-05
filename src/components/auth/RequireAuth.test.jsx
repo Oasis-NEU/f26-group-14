@@ -49,9 +49,9 @@ describe('RequireAuth', () => {
     expect(screen.getByRole('heading', { name: 'Settings page' })).toBeInTheDocument()
   })
 
-  it('shows "Loading..." and does not redirect while the session is still loading', () => {
+  it('shows a loader and does not redirect while the session is still loading', () => {
     renderGuarded({ session: null, loading: true })
-    expect(screen.getByText('Loading...')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Checking your session')
     expect(screen.queryByRole('heading', { name: /Sign in page/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Settings page' })).not.toBeInTheDocument()
   })

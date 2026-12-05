@@ -58,7 +58,7 @@ function renderEditForm() {
 
 async function replacePhotoAndSave() {
   const newPhoto = new File(['new'], 'new.jpg', { type: 'image/jpeg' })
-  await userEvent.upload(screen.getByLabelText('Retake photo'), newPhoto)
+  await userEvent.upload(screen.getByLabelText('Listing photo'), newPhoto)
   await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 }
 
