@@ -10,6 +10,7 @@ import Button from '../components/ui/Button'
 import Avatar from '../components/ui/Avatar'
 import Loader from '../components/ui/Loader'
 import PhotoPlaceholder from '../components/ui/PhotoPlaceholder'
+import GlassCard from '../components/ui/GlassCard'
 import { useSession } from '../lib/auth'
 import { useMessages } from '../lib/messagesContext'
 
@@ -102,6 +103,7 @@ export default function Listing() {
   return (
     <PageShell variant="gradient">
       <TopNav />
+      <BackLink />
 
       {!isValidId ? (
         <p className="state">This listing doesn't exist.</p>
@@ -152,8 +154,8 @@ function ListingBody({ listing, session, working, workingOn, onToggleSold, onDel
         )}
       </div>
 
-      <div>
-        <h1 className="page-title" style={{ marginBottom: 4 }}>
+      <GlassCard variant="panel" className="listing-info">
+        <h1 className="page-title listing-title">
           {listing.title}
           {isSold && <span className="item-card__sold">Sold</span>}
         </h1>
@@ -176,16 +178,16 @@ function ListingBody({ listing, session, working, workingOn, onToggleSold, onDel
 
         {listing.description && <p className="listing-description">{listing.description}</p>}
 
-        <div style={{ margin: '16px 0', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div className="listing-seller">
           {isLoggedIn ? (
-            <Link to={`/profile/${seller.id}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 10, color: 'inherit' }}>
+            <Link to={`/profile/${seller.id}`} className="listing-seller__link">
               <Avatar url={seller.avatar_url} name={seller.first_name} seed={seller.id} size={40} />
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>
+              <span>
                 Sold by <strong>{sellerName}</strong>
               </span>
             </Link>
           ) : (
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>
+            <span>
               Sold by <strong>{seller.first_name}</strong>
             </span>
           )}
@@ -215,7 +217,7 @@ function ListingBody({ listing, session, working, workingOn, onToggleSold, onDel
               </Button>
             </>
           ) : isSold ? (
-            <p style={{ fontFamily: 'var(--mono)' }}>This item has been sold.</p>
+            <p className="listing-sold-note">This item has been sold.</p>
           ) : isLoggedIn ? (
             <>
               <Button variant="primary" onClick={() => openChat(listing.id, listing.seller_id, chatDetails)}>
@@ -242,7 +244,34 @@ function ListingBody({ listing, session, working, workingOn, onToggleSold, onDel
             </ul>
           </aside>
         )}
-      </div>
+      </GlassCard>
     </div>
+  )
+}
+
+// "Back to Item Browser" above the listing. Coming from inside the app, it steps back
+// in history (so the browser lands where you were); opened from a shared link, there is
+// nothing to go back to, so it goes to the Item Browser instead.
+function BackLink() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const cameFromApp = location.key !== 'default'
+  const label = location.state?.backTo ?? (cameFromApp ? 'previous page' : 'Item Browser')
+  const arrow = (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M19 12H5M11 6l-6 6 6 6" />
+    </svg>
+  )
+
+  return cameFromApp ? (
+    <button type="button" className="back-link" onClick={() => navigate(-1)}>
+      {arrow}
+      Back to {label}
+    </button>
+  ) : (
+    <Link to="/feed" className="back-link">
+      {arrow}
+      Back to {label}
+    </Link>
   )
 }

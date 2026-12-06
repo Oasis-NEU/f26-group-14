@@ -343,7 +343,9 @@
 }
 
 .husky-peeker--b {
-  right: 7%;
+  /* Clear of the "Messages" chat button fixed in the bottom-right corner
+     (.chat-dock: 20px in, about 110px wide). */
+  right: max(7%, 160px);
   width: 72px;
 }
 

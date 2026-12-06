@@ -998,6 +998,41 @@
   font-size: 13px;
 }
 
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 8px 16px 8px 12px;
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 13px;
+  text-decoration: none;
+  background: rgba(255, 140, 160, 0.12);
+  border: 1px solid rgba(255, 200, 210, 0.4);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast);
+}
+
+.back-link:hover {
+  background: rgba(255, 140, 160, 0.22);
+  border-color: rgba(255, 200, 210, 0.7);
+}
+
+.back-link:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.back-link svg {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.back-link:hover svg {
+  transform: translateX(-3px);
+}
+
 .listing-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1014,7 +1049,9 @@
 .listing-photo {
   aspect-ratio: 1;
   background: #ffe3e7;
-  border-radius: var(--radius-md);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1025,6 +1062,54 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* The seller's card: a glass window like the rest of the site, so the cursor
+   glow and ripples work on it too (src/lib/glassRipple.js). Extra room at the
+   bottom keeps the glass huskies clear of the safety tips. */
+.glass--panel.listing-info {
+  padding: 32px 32px 96px;
+}
+
+.listing-info::before,
+.listing-info::after {
+  bottom: -30px;
+}
+
+.listing-title {
+  margin-bottom: 4px;
+  font-size: 40px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .glass--panel.listing-info {
+    padding: 24px 20px 88px;
+  }
+
+  .listing-title {
+    font-size: 32px;
+  }
+}
+
+.listing-seller {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.listing-seller__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+}
+
+.listing-sold-note {
+  font-family: var(--mono);
 }
 
 .listing-price {
@@ -1632,7 +1717,7 @@
    stand, so this panel has extra room under it and its huskies peek up from
    lower down instead (see the glass husky rules above). */
 .glass--panel.sell-form {
-  padding-bottom: 84px;
+  padding-bottom: 100px;
 }
 
 .sell-form::before,
@@ -1840,7 +1925,7 @@
   }
 
   .glass--panel.sell-form {
-    padding: 28px 20px 84px;
+    padding: 28px 20px 100px;
   }
 }
 
@@ -2062,27 +2147,102 @@
 }
 
 .chat-compose {
-  padding: 10px 14px 14px;
+  padding: 12px 14px 10px;
   border-top: 1px solid rgba(255, 200, 210, 0.18);
 }
 
-.chat-compose textarea {
-  width: 100%;
-  resize: none;
-  box-sizing: border-box;
-}
-
-/* Same red focus ring as the form boxes (.form-stack), instead of the browser's blue one. */
-.chat-compose textarea:focus {
-  outline: 2px solid var(--brand);
-  outline-offset: 1px;
-}
-
-.chat-compose__footer {
+/* The send box is the Item Browser's search pill (.searchfield): same dark glass,
+   rose border, red focus ring and mono text, with a chat bubble where the
+   magnifier sits and a round send button inside on the right. */
+.chat-compose__field {
   display: flex;
-  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 5px 5px 5px 18px;
+  background: rgba(10, 3, 6, 0.6);
+  color: #f7dde2;
+  border: 1px solid rgba(255, 200, 210, 0.4);
+  border-radius: 24px;
+  transition: border-color var(--dur-base), box-shadow var(--dur-base);
+}
+
+.chat-compose__field:focus-within {
+  border-color: #ff3b52;
+  box-shadow: 0 0 0 3px rgba(255, 59, 82, 0.25);
+}
+
+.chat-compose__field > svg {
+  flex-shrink: 0;
+  align-self: center;
+  color: #fff;
+}
+
+.chat-compose__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  max-height: 120px;
+  padding: 9px 0;
+  box-sizing: border-box;
+  resize: none;
+  field-sizing: content; /* grows with the text where supported, up to max-height */
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.chat-compose__input::placeholder {
+  color: rgba(247, 221, 226, 0.6);
+}
+
+.chat-compose__input:disabled {
+  cursor: not-allowed;
+}
+
+/* Round like the filter button, filled with the brand red. */
+.chat-compose__send {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
   align-items: center;
-  margin-top: 6px;
+  justify-content: center;
+  color: #fff;
+  background: var(--brand);
+  border: 1px solid var(--brand);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background var(--dur-fast), opacity var(--dur-fast);
+}
+
+.chat-compose__send:hover:not(:disabled) {
+  background: var(--brand-hover);
+}
+
+.chat-compose__send:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.chat-compose__send:disabled {
+  background: rgba(255, 140, 160, 0.12);
+  border-color: rgba(255, 200, 210, 0.3);
+  opacity: 0.7;
+  cursor: default;
+}
+
+.chat-compose__count {
+  display: block;
+  margin: 6px 18px 0 0;
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-dim);
 }
 
 .chat-icon-button {
@@ -2192,9 +2352,21 @@
 .messages-page {
   display: grid;
   grid-template-columns: minmax(240px, 320px) 1fr;
-  height: min(640px, calc(100vh - 220px));
-  padding: 0;
+  height: min(700px, calc(100vh - 180px));
+  padding: 0 0 76px;
   overflow: hidden;
+}
+
+/* The glass huskies stand on a ledge under the list and the send box, so the
+   conversation never covers them (same idea as .form-card). */
+.messages-page > .messages-page__list,
+.messages-page > .messages-page__thread {
+  border-bottom: 1px solid rgba(255, 200, 210, 0.18);
+}
+
+.messages-page::before,
+.messages-page::after {
+  bottom: -40px;
 }
 
 .messages-page__list {
