@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Avatar from '../ui/Avatar'
-import Button from '../ui/Button'
 import { MAX_MESSAGE_LENGTH } from '../../lib/messages'
 
 // One open conversation and its send box (MSG-04), used by the chat dock and the Messages page.
@@ -97,24 +96,31 @@ export default function ConversationThread({ conversation, myId, onSend, onBack,
         <label className="visually-hidden" htmlFor={`chat-box-${conversation.key}`}>
           Message {name}
         </label>
-        <textarea
-          id={`chat-box-${conversation.key}`}
-          rows={2}
-          maxLength={MAX_MESSAGE_LENGTH}
-          placeholder={`Message ${name}`}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          onKeyDown={handleKeyDown}
-          disabled={listingRemoved}
-        />
-        <div className="chat-compose__footer">
-          <small className="form-help">
-            {text.length}/{MAX_MESSAGE_LENGTH}
-          </small>
-          <Button type="submit" size="sm" disabled={!canSend}>
-            {sending ? 'Sending...' : 'Send'}
-          </Button>
+        {/* Same glass pill as the Item Browser's search field, with the send button inside it. */}
+        <div className="chat-compose__field">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 5h16v11H9l-5 4z" />
+          </svg>
+          <textarea
+            id={`chat-box-${conversation.key}`}
+            className="chat-compose__input"
+            rows={1}
+            maxLength={MAX_MESSAGE_LENGTH}
+            placeholder={`Message ${name}`}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            onKeyDown={handleKeyDown}
+            disabled={listingRemoved}
+          />
+          <button type="submit" className="chat-compose__send" disabled={!canSend} aria-label={sending ? 'Sending...' : 'Send'}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </button>
         </div>
+        <small className="chat-compose__count">
+          {text.length}/{MAX_MESSAGE_LENGTH}
+        </small>
         {error && (
           <p className="form-message" role="alert">
             {error}

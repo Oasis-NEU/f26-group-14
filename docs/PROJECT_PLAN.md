@@ -139,6 +139,7 @@ Copy this block into your own log and tick it off there.
 - [ ] **DS-06** `/styleguide` page: every component, every state, every motion token
 - [ ] **DS-07** `src/components/ui/README.md`: how to use each component, dos and don'ts, how to add a new one
 - [ ] **DS-08** Accessibility pass: focus rings, labels, contrast, keyboard navigation, `prefers-reduced-motion`
+- [ ] 🚧 (ds-09-cohesion-fixes) **DS-09** Cohesion fixes: keep the huskies clear of the chat button, the send box, and the Post button; send box matches the Item Browser's search pill; Back to Item Browser on the listing page; listing info as a glass window with ripples; Item Browser search and filters kept in the URL so Back restores them
 
 **Motion**
 - [ ] **MOTION-01** Finalize ADR-0009 (CSS plus View Transitions first, the `motion` library only if needed)

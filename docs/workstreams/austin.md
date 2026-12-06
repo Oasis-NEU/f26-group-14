@@ -27,6 +27,13 @@ Newest entry first, one per working session or PR. Your Claude writes these and 
 - **Next / blocked on:** ...
 ```
 
+### 2026-12-06 — Huskies clear, send box, listing back button and glass (DS-09)
+- **Did:** The peeking husky in the bottom-right now stands left of the fixed "Messages" chat button instead of under it. The Messages panel has a ledge under the list and send box so the glass huskies aren't covered, and the Sell form has a bit more room under Post. The send box (Messages page and chat dock) is now the Item Browser's glass search pill with a round red send button inside. The listing page has a "Back to Item Browser" button (steps back in history, or goes to `/feed` when opened from a shared link), and its info column is a glass window, so the cursor glow and ripples work on it. The Item Browser now keeps its search and filters in the address (`/feed?q=desk&campus=Boston&cat=Furniture&pay=Venmo&min=5&max=40`), replacing it as you type so Back still leaves in one step, so Back from a listing (or a reload, or a shared link) brings the same results back. Bad values in the address are dropped, and choosing All campuses sticks instead of the profile campus coming back.
+- **Files:** `src/pages/feed.test.jsx` (new), `src/App.css`, `src/motion.css`, `src/components/messages/ConversationThread.jsx`, `src/pages/listing.jsx`, `src/components/ui/ItemCard.jsx` (new `state` prop), `src/pages/feed.jsx`
+- **Verified:** `npm run lint`, `npm run build`, screenshots at 1280px in `npm run demo` (Messages with a thread open, Sell scrolled to the bottom, listing from the Item Browser, Back returns to `/feed`, ripples fire on the listing card). `npm test` 272/272 on Node 22.23.5 (22.14 is too old for jsdom 31's undici; CI's `node-version: 22` gets a new enough one). Browser check: search + filter → listing → Back restores both.
+- **Decisions:** none
+- **Next / blocked on:** Sanket should review the `feed.jsx` change (his page). Scroll position isn't restored on Back yet; the page lands at the top.
+
 ### 2026-12-04 — Sanket merged the Red Glass design into main's code (DS-03 / MOTION partial)
 - **Did:** Sanket cherry-picked Austin's two new commits ("Animated UI", "UI Animated") onto `ds-03-red-glass-motion`, a fresh branch from `main`. Austin's branch is untouched, and Austin stays the author. "UI nearly complete" was already in `main` through Adel's #41. Where Austin's code and `main` disagreed, `main`'s features stay and Austin's design sits on top:
   - App, RequireAuth, TopNav, ProfileMenu: `useSession()`, not a second `getSession()`.

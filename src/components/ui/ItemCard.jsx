@@ -13,7 +13,8 @@ import PhotoPlaceholder from './PhotoPlaceholder'
 //   photoUrl    - optional image URL; falls back to the placeholder
 //   to          - optional router path; omit to render a static card
 //   sold        - stamp the photo with "Sold"
-export default function ItemCard({ title, price, description, photoUrl, to, sold = false }) {
+//   state       - optional router state for the link (e.g. where "Back" should say it goes)
+export default function ItemCard({ title, price, description, photoUrl, to, sold = false, state }) {
   const Inner = (
     <>
       <div className="item-card__media">
@@ -36,7 +37,7 @@ export default function ItemCard({ title, price, description, photoUrl, to, sold
 
   if (to) {
     return (
-      <Link to={to} className="item-card">
+      <Link to={to} state={state} className="item-card">
         {Inner}
       </Link>
     )
